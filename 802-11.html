@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Padrão IEEE 802.11 (Wi-Fi)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Tech Slate & Sky Blue (slate-50 background, sky-600 primary, slate-800 text) -->
+    <!-- Application Structure Plan: The SPA uses a classic documentation layout with a fixed sidebar navigation and a scrollable main content area. This structure was chosen because it mimics a traditional "apostila" (textbook) making it familiar for students, but enhances it with interactivity. The content is broken down into the 6 modules requested, plus a final comparative section. Interactive charts replace static images to illustrate complex concepts like frequency channels and historical speed evolution. Interactive HTML/CSS components are used to explain step-by-step processes like CSMA/CA without relying on external image assets. -->
+    <!-- Visualization & Content Choices: 
+         1. Timeline/Evolution -> Goal: Show exponential growth -> Viz: Chart.js Line Chart (Logarithmic scale) -> Justification: Shows the massive jump from 2Mbps to 46Gbps clearly.
+         2. PHY Channels -> Goal: Explain non-overlapping -> Viz: Chart.js Bar Chart -> Justification: Visually spaces out channels 1, 6, and 11 to demonstrate spectral separation.
+         3. CSMA/CA -> Goal: Explain process -> Viz: HTML/CSS Interactive State Machine -> Justification: Step-by-step visual feedback helps students grasp the backoff logic. No SVG needed.
+         4. Frame Structure -> Goal: Organize components -> Viz: Styled HTML Flexbox -> Justification: Clean, accessible way to show data packets without images.
+         5. RF Path Loss -> Goal: Illustrate distance impact -> Viz: Chart.js Line Chart (decay curve) -> Justification: Best mathematical representation of the inverse-square law concept.
+         6. Standards Comparison -> Goal: Answer final prompt questions -> Viz: Interactive HTML Table with hover states -> Justification: Best for dense data comparison across multiple parameters.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        /* Specific Chart Container Styling Required by Instructions */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px; /* Prevents extreme width on large screens */
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh; /* Responsive height */
+            max-height: 400px; /* Limits maximum vertical space */
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 300px;
+                padding: 0.5rem;
+            }
+        }
+
+        /* Custom Scrollbar for better aesthetics */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Typography tweaks for educational content */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; color: #1e293b; }
+        h1, h2, h3 { font-weight: 700; color: #0f172a; }
+        p { line-height: 1.7; margin-bottom: 1rem; color: #334155; }
+        
+        /* Interactive CSMA/CA Box Styles */
+        .csma-box { transition: all 0.3s ease; }
+        .csma-active { background-color: #0284c7; color: white; transform: scale(1.05); border-color: #0284c7; }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+    <!-- Mobile Nav Toggle -->
+    <div class="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center sticky top-0 z-50">
+        <span class="font-bold text-lg">&#x1F4DA; Apostila Wi-Fi</span>
+        <button id="mobile-menu-btn" class="text-2xl cursor-pointer">&#x2630;</button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="hidden md:flex flex-col w-full md:w-72 bg-slate-900 text-slate-300 h-screen sticky top-0 overflow-y-auto shrink-0 transition-all duration-300 z-40">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-white mb-2 flex items-center gap-2">
+                <span>&#x1F4E1;</span> IEEE 802.11
+            </h1>
+            <p class="text-sm text-slate-400 mb-6">Guia Técnico Completo</p>
+            <ul class="space-y-2 text-sm" id="nav-links">
+                <li><a href="#mod1" class="block p-2 rounded hover:bg-slate-800 hover:text-white transition-colors">1. Fundamentos & Histórico</a></li>
+                <li><a href="#mod2" class="block p-2 rounded hover:bg-slate-800 hover:text-white transition-colors">2. Camada Física (PHY)</a></li>
+                <li><a href="#mod3" class="block p-2 rounded hover:bg-slate-800 hover:text-white transition-colors">3. Camada MAC</a></li>
+                <li><a href="#mod4" class="block p-2 rounded hover:bg-slate-800 hover:text-white transition-colors">4. Segurança (RSNA)</a></li>
+                <li><a href="#mod5" class="block p-2 rounded hover:bg-slate-800 hover:text-white transition-colors">5. Engenharia de RF</a></li>
+                <li><a href="#mod6" class="block p-2 rounded hover:bg-slate-800 hover:text-white transition-colors">6. Tópicos Avançados</a></li>
+                <li class="mt-4 pt-4 border-t border-slate-700"><a href="#comparativo" class="block p-2 rounded text-sky-400 hover:bg-slate-800 hover:text-sky-300 font-semibold transition-colors">&#x1F50D; Resumo Comparativo</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-6 md:p-12 overflow-x-hidden">
+        
+        <header class="mb-12 border-b border-slate-200 pb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-4 tracking-tight">Padrão IEEE 802.11 (Wi-Fi)</h1>
+            <p class="text-xl text-slate-600">Material didático interativo para cursos técnicos em Redes de Computadores.</p>
+        </header>
+
+        <!-- Módulo 1 -->
+        <section id="mod1" class="mb-20 scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-sky-100 text-sky-700 p-3 rounded-lg text-2xl"></span>
+                <h2 class="text-3xl font-bold border-b-2 border-sky-500 pb-2 inline-block">1. Fundamentos e Contexto Histórico</h2>
+            </div>
+            
+            <p class="text-lg bg-white p-6 rounded-lg shadow-sm mb-8 border-l-4 border-sky-500">
+                <strong>Contexto do Módulo:</strong> Este módulo estabelece a base teórica da tecnologia Wi-Fi. Ele explora como o padrão foi criado, sua posição na arquitetura de redes (Modelo OSI) e a impressionante evolução técnica das velocidades de transmissão ao longo das décadas. Interaja com o gráfico abaixo para entender os saltos tecnológicos.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-xl font-semibold mb-3 text-sky-700">A Origem e o Modelo OSI</h3>
+                    <p>O <strong>IEEE (Institute of Electrical and Electronics Engineers)</strong> formou o Grupo de Trabalho 802.11 em 1990. O padrão define estritamente as especificações para as duas camadas inferiores do <strong>Modelo OSI</strong>:</p>
+                    <ul class="list-disc pl-5 mb-4 space-y-1 mt-2">
+                        <li><strong>Camada 1 (Física - PHY):</strong> Define os métodos de sinalização de rádio, modulação, frequências e antenas.</li>
+                        <li><strong>Camada 2 (Enlace - MAC):</strong> Especifica o Controle de Acesso ao Meio (Medium Access Control), endereçamento e mecanismos de prevenção de colisões no ar.</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-xl font-semibold mb-3 text-sky-700">IEEE 802.11 vs. Wi-Fi Alliance</h3>
+                    <p>Muitos confundem os termos. O <strong>IEEE 802.11</strong> é o conjunto de padrões técnicos de engenharia. A <strong>Wi-Fi Alliance</strong> é uma organização comercial. Seu papel fundamental é testar equipamentos de diferentes fabricantes e garantir a <strong>interoperabilidade</strong>. Apenas dispositivos que passam nos testes recebem o selo "Wi-Fi Certified".</p>
+                </div>
+            </div>
+
+            <h3 class="text-2xl font-semibold mb-4 text-slate-800 mt-10">Evolução das Emendas (Timeline Técnica)</h3>
+            <p>O gráfico abaixo ilustra o crescimento exponencial da capacidade teórica máxima (Data Rate) dos padrões ao longo dos anos. <em>Nota: A escala vertical é logarítmica para permitir a visualização do legado junto com o Wi-Fi 7.</em></p>
+            
+            <div class="chart-container mt-6">
+                <canvas id="evolutionChart"></canvas>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
+                <div class="p-4 bg-slate-100 rounded border border-slate-200"><strong>Legado (1997):</strong> FHSS e DSSS a míseros 2 Mbps. O início de tudo.</div>
+                <div class="p-4 bg-slate-100 rounded border border-slate-200"><strong>11b/a/g:</strong> O grande salto com OFDM (Multiplexação por Divisão de Frequência Ortogonal) em 11a/g, chegando a 54 Mbps.</div>
+                <div class="p-4 bg-sky-50 rounded border border-sky-200"><strong>11n (Wi-Fi 4):</strong> Revolução com <strong>MIMO</strong> (múltiplas antenas) e agregação de canais (40 MHz).</div>
+                <div class="p-4 bg-sky-50 rounded border border-sky-200"><strong>11ac (Wi-Fi 5):</strong> Foco em 5 GHz, introduz MU-MIMO (Downlink) e canais mais largos (80/160 MHz).</div>
+                <div class="p-4 bg-indigo-50 rounded border border-indigo-200"><strong>11ax (Wi-Fi 6/6E):</strong> Mudança de paradigma. Foco em eficiência com <strong>OFDMA</strong>, QAM-1024 e abertura da banda de 6 GHz.</div>
+                <div class="p-4 bg-purple-50 rounded border border-purple-200"><strong>11be (Wi-Fi 7):</strong> Foco em altíssimo throughput e baixíssima latência com <strong>MLO</strong> (Operação Multi-Link) e 4096-QAM.</div>
+            </div>
+        </section>
+
+        <hr class="border-slate-300 my-12">
+
+        <!-- Módulo 2 -->
+        <section id="mod2" class="mb-20 scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-indigo-100 text-indigo-700 p-3 rounded-lg text-2xl"></span>
+                <h2 class="text-3xl font-bold border-b-2 border-indigo-500 pb-2 inline-block">2. Camada Física (PHY) - O Meio de Transmissão</h2>
+            </div>
+
+            <p class="text-lg bg-white p-6 rounded-lg shadow-sm mb-8 border-l-4 border-indigo-500">
+                <strong>Contexto do Módulo:</strong> Aqui analisamos "o ar". Como os dados digitais se tornam ondas de rádio? Exploraremos as frequências utilizadas, como codificamos dados no sinal de rádio (modulação) e como o uso de múltiplas antenas (MIMO) revolucionou a tecnologia. O gráfico interativo abaixo demonstra o conceito crítico de canais não sobrepostos.
+            </p>
+
+            <h3 class="text-2xl font-semibold mb-4 text-slate-800">Espectro de Radiofrequência e Canais</h3>
+            <p>O Wi-Fi opera principalmente em bandas de frequência não licenciadas (ISM e UNII). O grande desafio, especialmente em <strong>2.4 GHz</strong>, é a interferência. A banda de 2.4 GHz possui 14 canais (13 na maioria dos países), espaçados em 5 MHz. Porém, um sinal DSSS ou OFDM ocupa cerca de 20 a 22 MHz. Isso significa que a maioria dos canais se sobrepõe, destruindo o sinal uns dos outros.</p>
+            <p class="font-semibold text-red-600">Regra de Ouro em 2.4 GHz: Use apenas canais 1, 6 e 11.</p>
+
+            <div class="chart-container mt-6 mb-8">
+                <canvas id="channelsChart"></canvas>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-xl font-semibold mb-3 text-indigo-700">Técnicas de Modulação (MCS)</h3>
+                    <p>Modulação é a alteração de uma onda portadora para transmitir informação. O Wi-Fi evoluiu de modulações simples para altamente complexas:</p>
+                    <ul class="list-disc pl-5 mt-2 space-y-2">
+                        <li><strong>BPSK / QPSK:</strong> Robusto, mas lento. Usado para dados de controle e quando o sinal está muito fraco.</li>
+                        <li><strong>QAM (Quadrature Amplitude Modulation):</strong> Altera a amplitude e a fase simultaneamente.
+                            <br><span class="text-sm text-slate-500">Ex: 256-QAM (Wi-Fi 5) transmite 8 bits por símbolo. 4096-QAM (Wi-Fi 7) transmite 12 bits, exigindo um ambiente com zero ruído (SNR altíssimo).</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-xl font-semibold mb-3 text-indigo-700">Multiplexação: OFDM vs OFDMA</h3>
+                    <p><strong>OFDM:</strong> Divide um canal (ex: 20MHz) em dezenas de subportadoras menores transmitindo em paralelo. Um cliente usa todas as subportadoras naquele instante de tempo.</p>
+                    <p><strong>OFDMA (Wi-Fi 6):</strong> A grande mudança. Divide o canal em <em>Resource Units (RU)</em>. Permite que o Ponto de Acesso transmita para <strong>múltiplos clientes simultaneamente</strong> no mesmo ciclo de clock, reduzindo drasticamente a latência em ambientes densos.</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 text-white p-6 rounded-xl">
+                <h3 class="text-xl font-semibold mb-3 text-indigo-300">Tecnologias de Antena: A Magia do MIMO</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-200">
+                    <div>
+                        <strong class="text-white text-lg block mb-1">MIMO</strong>
+                        (Multiple Input, Multiple Output). Usa múltiplas antenas no transmissor e receptor. Permite "Multiplexação Espacial": enviar fluxos de dados diferentes pelo mesmo canal ao mesmo tempo, somando as velocidades.
+                    </div>
+                    <div>
+                        <strong class="text-white text-lg block mb-1">SU-MIMO vs MU-MIMO</strong>
+                        SU (Single User): O AP foca todos os fluxos MIMO em um cliente por vez. MU (Multi-User): O AP pode direcionar fluxos diferentes para clientes diferentes simultaneamente (introduzido no Wi-Fi 5).
+                    </div>
+                    <div>
+                        <strong class="text-white text-lg block mb-1">Beamforming</strong>
+                        A capacidade do Ponto de Acesso de focar o sinal de RF diretamente na direção física do dispositivo cliente, em vez de irradiar em 360 graus, aumentando o alcance e a velocidade.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-slate-300 my-12">
+
+        <!-- Módulo 3 -->
+        <section id="mod3" class="mb-20 scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-emerald-100 text-emerald-700 p-3 rounded-lg text-2xl"></span>
+                <h2 class="text-3xl font-bold border-b-2 border-emerald-500 pb-2 inline-block">3. Camada MAC - A Lógica do Acesso</h2>
+            </div>
+
+            <p class="text-lg bg-white p-6 rounded-lg shadow-sm mb-8 border-l-4 border-emerald-500">
+                <strong>Contexto do Módulo:</strong> Como vários dispositivos conversam no mesmo canal de rádio sem causar um caos? O Wi-Fi é um meio "half-duplex" (como um rádio comunicador: só um fala por vez). O cérebro por trás da organização desse tráfego é o algoritmo CSMA/CA e a estrutura dos quadros. Use o simulador abaixo para entender a lógica.
+            </p>
+
+            <h3 class="text-2xl font-semibold mb-4 text-slate-800">O Algoritmo de Sobrevivência: CSMA/CA</h3>
+            <p>O <em>Carrier Sense Multiple Access with Collision Avoidance</em> dita as regras de educação na rede Wi-Fi. Diferente de redes cabeadas que detectam colisões (CSMA/CD), o rádio não consegue ouvir enquanto transmite. Portanto, ele tenta <strong>evitar</strong> a colisão a todo custo.</p>
+
+            <!-- Interactive CSMA/CA Logic -->
+            <div class="bg-slate-100 p-6 rounded-xl border border-slate-200 mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h4 class="font-bold text-lg">Simulador Lógico de Transmissão (Cliente quer enviar dado)</h4>
+                    <button id="csma-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded font-bold transition-colors">Próximo Passo &#x25B6;</button>
+                </div>
+                <div class="flex flex-col md:flex-row gap-2 justify-between text-center text-sm font-semibold">
+                    <div id="step1" class="csma-box flex-1 border-2 border-slate-300 rounded p-3 text-slate-600">1. Carrier Sense<br><span class="text-xs font-normal">Ouve o meio físico (Clear Channel Assessment). O canal está livre?</span></div>
+                    <div id="step2" class="csma-box flex-1 border-2 border-slate-300 rounded p-3 text-slate-600">2. DIFS<br><span class="text-xs font-normal">Espera o tempo mandatário Interframe Space (DCF Interframe Space).</span></div>
+                    <div id="step3" class="csma-box flex-1 border-2 border-slate-300 rounded p-3 text-slate-600">3. Backoff<br><span class="text-xs font-normal">Sorteia um número aleatório. Conta regressivamente os slots de tempo se o meio continuar livre.</span></div>
+                    <div id="step4" class="csma-box flex-1 border-2 border-slate-300 rounded p-3 text-slate-600">4. Transmite<br><span class="text-xs font-normal">Ganha o direito ao meio e envia o Frame de Dados.</span></div>
+                    <div id="step5" class="csma-box flex-1 border-2 border-slate-300 rounded p-3 text-slate-600">5. ACK<br><span class="text-xs font-normal">Espera tempo SIFS e recebe o Acknowledgment do AP. Se não receber, assume colisão e repete o processo.</span></div>
+                </div>
+                <p id="csma-desc" class="mt-4 text-center italic text-slate-600 min-h-[1.5rem]"></p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-xl font-semibold mb-3 text-emerald-700">Estrutura do Quadro (Frame) 802.11</h3>
+                    <p class="mb-2">A complexidade do Wi-Fi exige um cabeçalho maior que o Ethernet. Um frame possui <strong>4 endereços MAC</strong> possíveis para lidar com sistemas de distribuição (WDS/Mesh).</p>
+                    <!-- HTML visualization of a frame -->
+                    <div class="flex w-full text-xs font-mono text-center mb-4 border border-slate-400">
+                        <div class="bg-gray-200 p-2 border-r border-slate-400" title="Frame Control & Duration">Ctrl (2B)</div>
+                        <div class="bg-blue-200 p-2 border-r border-slate-400 flex-1">MAC 1 (Destino)</div>
+                        <div class="bg-green-200 p-2 border-r border-slate-400 flex-1">MAC 2 (Origem)</div>
+                        <div class="bg-yellow-200 p-2 border-r border-slate-400 flex-1" title="BSSID do Ponto de Acesso">MAC 3 (BSSID)</div>
+                        <div class="bg-gray-200 p-2 border-r border-slate-400">Seq</div>
+                        <div class="bg-red-200 p-2 border-r border-slate-400 hidden md:block">MAC 4 (Mesh)</div>
+                        <div class="bg-white p-2 border-r border-slate-400 flex-[2]">Payload (Dados)</div>
+                        <div class="bg-gray-300 p-2">FCS (Checagem)</div>
+                    </div>
+                    <p class="text-sm">Tipos principais: <strong>Gestão</strong> (Beacons que anunciam o SSID, Probes), <strong>Controle</strong> (ACK para confirmação, RTS/CTS) e <strong>Dados</strong>.</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-3 text-emerald-700">Problemas de Topologia</h3>
+                    <p class="mb-2"><strong>Nó Escondido (Hidden Node):</strong> Ocorre quando o Cliente A não alcança o sinal do Cliente B. Ambos acham que o meio está livre e transmitem para o Ponto de Acesso ao mesmo tempo, causando colisão invisível para eles, mas fatal no AP.</p>
+                    <p><strong>A Solução (RTS/CTS):</strong> <em>Request to Send / Clear to Send</em>. O cliente reserva o ar. Envia um pequeno pacote RTS para o AP. O AP responde com um CTS informando a todos na área para ficarem quietos por 'X' milissegundos.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-slate-300 my-12">
+
+        <!-- Módulo 4 -->
+        <section id="mod4" class="mb-20 scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-rose-100 text-rose-700 p-3 rounded-lg text-2xl"></span>
+                <h2 class="text-3xl font-bold border-b-2 border-rose-500 pb-2 inline-block">4. Segurança de Rede (RSNA)</h2>
+            </div>
+
+            <p class="text-lg bg-white p-6 rounded-lg shadow-sm mb-8 border-l-4 border-rose-500">
+                <strong>Contexto do Módulo:</strong> Como os dados trafegam pelo ar, qualquer antena próxima pode "escutá-los". A criptografia é obrigatória. Analisaremos as vulnerabilidades históricas e como chegamos ao padrão WPA3 robusto de hoje, focando em como as chaves de segurança são geradas e aplicadas.
+            </p>
+
+            <div class="overflow-x-auto mb-8">
+                <table class="w-full text-left border-collapse bg-white shadow-sm rounded-lg overflow-hidden">
+                    <thead>
+                        <tr class="bg-slate-800 text-white">
+                            <th class="p-3 border-b border-slate-700">Padrão</th>
+                            <th class="p-3 border-b border-slate-700">Criptografia / Cifra</th>
+                            <th class="p-3 border-b border-slate-700">Status & Vulnerabilidades Principais</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        <tr class="hover:bg-slate-50 border-b border-slate-100">
+                            <td class="p-3 font-bold text-red-600">WEP (1997)</td>
+                            <td class="p-3">RC4 (Stream Cipher)</td>
+                            <td class="p-3"><strong>Obsoleto e Perigoso.</strong> O Vetor de Inicialização (IV) de apenas 24 bits causava repetição de chaves. Quebrável em minutos via análise estatística.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 border-b border-slate-100">
+                            <td class="p-3 font-bold text-orange-500">WPA (2003)</td>
+                            <td class="p-3">TKIP (RC4 melhorado)</td>
+                            <td class="p-3"><strong>Obsoleto.</strong> Foi uma medida provisória que rodava em hardware antigo WEP. Trocava a chave por pacote (TKIP), mas herdou falhas do RC4.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50 border-b border-slate-100">
+                            <td class="p-3 font-bold text-green-600">WPA2 (2004)</td>
+                            <td class="p-3">CCMP (Baseado em AES)</td>
+                            <td class="p-3"><strong>Ainda o padrão global.</strong> Muito seguro se a senha for forte. Vulnerável ao ataque de dicionário off-line se o invasor capturar o "4-Way Handshake" e a senha for fraca (ataque KRACK em 2017 foi um susto, mas corrigido).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-bold text-emerald-700">WPA3 (2018)</td>
+                            <td class="p-3">AES-GCMP / SAE</td>
+                            <td class="p-3"><strong>Obrigatório no Wi-Fi 6.</strong> Substitui o PSK pelo <strong>SAE (Simultaneous Authentication of Equals)</strong>. Elimina a possibilidade de ataques de dicionário off-line, garantindo Forward Secrecy.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-rose-50 p-6 rounded-xl border border-rose-100">
+                    <h3 class="text-xl font-semibold mb-3 text-rose-800">Processos de Autenticação</h3>
+                    <p class="mb-2"><strong>O 4-Way Handshake (WPA2/WPA3):</strong> É o processo crucial após a associação do cliente. O AP e o Cliente trocam 4 mensagens para confirmar que ambos possuem a senha correta (sem enviá-la pelo ar) e para derivar de forma segura as chaves de criptografia da sessão:</p>
+                    <ul class="list-disc pl-5 text-sm">
+                        <li><strong>PTK (Pairwise Transient Key):</strong> Chave única para encriptar dados unicast entre o AP e aquele cliente específico.</li>
+                        <li><strong>GTK (Group Temporal Key):</strong> Chave compartilhada com todos os clientes para decriptar tráfego broadcast/multicast (ex: ARP).</li>
+                    </ul>
+                </div>
+                <div class="bg-rose-50 p-6 rounded-xl border border-rose-100">
+                    <h3 class="text-xl font-semibold mb-3 text-rose-800">WPA Enterprise (802.1X/EAP)</h3>
+                    <p>Usado em ambientes corporativos. Em vez de uma "senha do Wi-Fi" compartilhada (Personal/PSK), usa-se um servidor de autenticação (RADIUS). O AP atua apenas como um "porteiro" (Authenticator).</p>
+                    <p class="text-sm mt-2"><strong>Vantagem:</strong> Cada usuário usa seu próprio login/senha ou certificado digital. Se um funcionário sair, revoga-se apenas a credencial dele, sem precisar mudar a senha de todos os equipamentos da empresa.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-slate-300 my-12">
+
+        <!-- Módulo 5 -->
+        <section id="mod5" class="mb-20 scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-amber-100 text-amber-700 p-3 rounded-lg text-2xl"></span>
+                <h2 class="text-3xl font-bold border-b-2 border-amber-500 pb-2 inline-block">5. Engenharia de RF e Propagação</h2>
+            </div>
+
+            <p class="text-lg bg-white p-6 rounded-lg shadow-sm mb-8 border-l-4 border-amber-500">
+                <strong>Contexto do Módulo:</strong> Projetar uma rede Wi-Fi profissional exige entender a física das ondas. O sinal degrada naturalmente pelo espaço vazio, além de sofrer com paredes e interferências. Exploraremos os conceitos matemáticos básicos que determinam o alcance e a qualidade do link.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div>
+                    <h3 class="text-xl font-semibold mb-3 text-amber-700">A Matemática da Perda de Sinal</h3>
+                    <p>O sinal Wi-Fi perde força de forma logarítmica, não linear. A lei do inverso do quadrado e o <strong>FSPL (Free Space Path Loss)</strong> ditam que a perda aumenta com a distância e com a frequência.</p>
+                    <p class="mt-2 text-sm text-slate-600 bg-slate-100 p-3 rounded">
+                        <strong>Por que 5 GHz tem menor alcance que 2.4 GHz?</strong> Devido à fórmula do FSPL. Frequências mais altas possuem comprimentos de onda menores, que se atenuam mais rapidamente na atmosfera e têm extrema dificuldade em transpor obstáculos sólidos (absorção).
+                    </p>
+                    
+                    <h3 class="text-xl font-semibold mb-3 mt-6 text-amber-700">Interferência e Ruído (Link Budget)</h3>
+                    <ul class="list-disc pl-5 space-y-2 text-sm">
+                        <li><strong>CCI (Co-Channel Interference):</strong> Redes vizinhas no mesmo canal. O CSMA/CA atua: os APs "ouvem" um ao outro e dividem o tempo de antena. Causa lentidão por espera (congestionamento no ar).</li>
+                        <li><strong>ACI (Adjacent Channel Interference):</strong> Redes vizinhas em canais que se sobrepõem parcialmente. Causa corrupção de dados e eleva o piso de ruído.</li>
+                        <li><strong>SNR (Signal-to-Noise Ratio):</strong> A métrica mais importante. É a diferença (em dB) entre o sinal recebido e o ruído de fundo. Um SNR de 25dB+ é excelente para altas taxas de modulação (QAM).</li>
+                    </ul>
+                </div>
+                
+                <div class="flex flex-col">
+                    <h3 class="text-xl font-semibold mb-3 text-center text-slate-800">Curva Teórica de Atenuação (Sinal vs Distância)</h3>
+                    <div class="chart-container flex-grow">
+                        <canvas id="pathLossChart"></canvas>
+                    </div>
+                    <p class="text-xs text-center mt-2 text-slate-500">Gráfico conceitual ilustrando como o sinal (dBm) decai rapidamente nos primeiros metros e depois se estabiliza em níveis muito baixos.</p>
+                </div>
+            </div>
+            
+            <div class="bg-white p-4 rounded border border-slate-200">
+                <h4 class="font-bold text-amber-600 mb-2">Fenômenos Físicos de RF (Comportamento da onda)</h4>
+                <div class="flex flex-wrap gap-4 text-sm justify-center">
+                    <span class="px-3 py-1 bg-slate-100 rounded"><strong>Absorção:</strong> Sinal retido pela parede.</span>
+                    <span class="px-3 py-1 bg-slate-100 rounded"><strong>Reflexão:</strong> Bate no metal e volta.</span>
+                    <span class="px-3 py-1 bg-slate-100 rounded"><strong>Difração:</strong> Sinal "contorna" a quina de um obstáculo.</span>
+                    <span class="px-3 py-1 bg-slate-100 rounded"><strong>Multipath:</strong> Sinal original e reflexões chegam fora de ordem ao receptor (antenas MIMO usam isso a favor).</span>
+                </div>
+            </div>
+        </section>
+
+        <hr class="border-slate-300 my-12">
+
+        <!-- Módulo 6 -->
+        <section id="mod6" class="mb-20 scroll-mt-20">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-purple-100 text-purple-700 p-3 rounded-lg text-2xl"></span>
+                <h2 class="text-3xl font-bold border-b-2 border-purple-500 pb-2 inline-block">6. Otimização e Tópicos Avançados</h2>
+            </div>
+
+            <p class="text-lg bg-white p-6 rounded-lg shadow-sm mb-8 border-l-4 border-purple-500">
+                <strong>Contexto do Módulo:</strong> Como levar a rede corporativa e doméstica moderna ao limite? Otimizamos o tráfego com QoS, garantimos transições suaves quando o usuário caminha com o celular (Roaming), e preparamos o terreno para os recursos de altíssimo desempenho do Wi-Fi 7.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- QoS -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-purple-300 transition-colors">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2"><span>&#x2696;</span> Qualidade de Serviço</h3>
+                    <p class="text-sm">O padrão <strong>802.11e (WMM)</strong> categoriza o tráfego em 4 filas de prioridade. Em vez de tratar dados, voz e vídeo igualmente no CSMA/CA, o tráfego de Voz (VO) ganha tempos de espera (Backoff) muito menores, garantindo que pacotes de chamadas furem a fila na frente de um download.</p>
+                </div>
+                
+                <!-- Roaming -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-purple-300 transition-colors">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2"><span>&#x1F6B6;</span> Padrões de Roaming</h3>
+                    <p class="text-sm mb-2">Fundamental em redes corporativas com múltiplos APs:</p>
+                    <ul class="text-xs list-disc pl-4 space-y-1">
+                        <li><strong>802.11k:</strong> O AP informa ao cliente quais os APs vizinhos, para o cliente não precisar "escanear cegamente".</li>
+                        <li><strong>802.11v:</strong> O AP ativamente "sugere" para o cliente mudar para outro AP com carga menor.</li>
+                        <li><strong>802.11r (Fast Transition):</strong> O AP armazena as chaves de criptografia do cliente e as passa para o AP vizinho. O roaming ocorre em ~50ms, sem queda em chamadas VoIP.</li>
+                    </ul>
+                </div>
+
+                <!-- Wi-Fi 7 -->
+                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 p-5 rounded-xl shadow-sm border border-purple-200">
+                    <h3 class="text-lg font-bold text-purple-900 mb-2 flex items-center gap-2"><span>&#x26A1;</span> O Futuro: Wi-Fi 7 (802.11be)</h3>
+                    <p class="text-sm mb-2">Focado em Realidade Virtual e 8K:</p>
+                    <ul class="text-xs space-y-2">
+                        <li><strong>Preamble Puncturing:</strong> Em um canal largo de 160MHz, se houver interferência no meio, o AP "fura" apenas aquela parte e usa o restante. Antes, descartava-se o canal todo.</li>
+                        <li><strong>MLO (Multi-Link Operation):</strong> Quebra o limite de conexão única. O cliente conecta <em>simultaneamente</em> em 2.4, 5 e 6 GHz, somando as velocidades e reduzindo latência a zero.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seção Final: Comparativo (Perguntas do Prompt) -->
+        <section id="comparativo" class="mb-20 scroll-mt-20 bg-slate-900 text-white p-8 rounded-2xl shadow-xl">
+            <h2 class="text-3xl font-bold mb-2 flex items-center gap-3 text-sky-400">
+                <span>&#x1F50D;</span> Resumo Comparativo dos Padrões
+            </h2>
+            <p class="text-slate-300 mb-6">Síntese das principais diferenças entre os padrões Wi-Fi para auxiliar na decisão de projetos de rede, respondendo diretamente aos questionamentos frequentes.</p>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                        <tr class="bg-slate-800 text-slate-200 text-sm">
+                            <th class="p-3 border-b border-slate-700">Geração</th>
+                            <th class="p-3 border-b border-slate-700">Freq. Operação</th>
+                            <th class="p-3 border-b border-slate-700">Velocidade (Teórica Max)</th>
+                            <th class="p-3 border-b border-slate-700">Latência / Multiusuário</th>
+                            <th class="p-3 border-b border-slate-700">Segurança Base</th>
+                            <th class="p-3 border-b border-slate-700">Consumo (IoT)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm font-medium" id="comparison-table-body">
+                        <!-- Populated by JS for hover effects -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-8 bg-slate-800 p-6 rounded-xl border border-slate-700">
+                <h3 class="text-xl font-bold text-white mb-3">Conclusão: Qual Padrão Usar?</h3>
+                <ul class="space-y-3 text-slate-300 text-sm">
+                    <li><span class="text-red-400 font-bold">802.11a/b/g:</span> <strong>Descontinuados.</strong> Não utilizar em novos projetos. Hardware legado inseguro.</li>
+                    <li><span class="text-orange-400 font-bold">802.11n (Wi-Fi 4):</span> Apenas para dispositivos IoT muito baratos de 2.4GHz (lâmpadas, tomadas) que exigem pouquíssima banda e máximo alcance/penetração física.</li>
+                    <li><span class="text-sky-400 font-bold">802.11ac (Wi-Fi 5):</span> O mínimo aceitável hoje. Custo-benefício excelente para residências padrão e pequenos comércios. Operação robusta em 5GHz.</li>
+                    <li><span class="text-indigo-400 font-bold">802.11ax (Wi-Fi 6/6E):</span> <strong>O Padrão Recomendado atual.</strong> Indispensável para ambientes densos (escritórios, aeroportos, casas com dezenas de smart devices) devido ao OFDMA. O Wi-Fi 6E (banda 6GHz) garante espectro limpo.</li>
+                    <li><span class="text-purple-400 font-bold">802.11be (Wi-Fi 7):</span> Para uso corporativo de altíssimo desempenho (VR corporativo, transmissão 8K, ambientes de latência zero). Ainda com custo elevado, mas é a infraestrutura de rede definitiva para a próxima década.</li>
+                </ul>
+            </div>
+        </section>
+
+        <footer class="text-center text-slate-500 text-sm mt-12 pb-8 border-t border-slate-200 pt-8">
+            <p>Apostila Digital Interativa de Redes 802.11. Desenvolvida para fins educacionais.</p>
+        </footer>
+
+    </main>
+
+    <script>
+        // --- 1. State Management & Navigation ---
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const navLinks = document.querySelectorAll('#nav-links a');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('hidden');
+        });
+
+        // Close sidebar on mobile when a link is clicked
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 768) {
+                    sidebar.classList.add('hidden');
+                }
+            });
+        });
+
+        // --- 2. Chart.js Implementations ---
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
+        Chart.defaults.color = '#475569';
+
+        // Chart 1: Evolution (Line Chart with Log Scale)
+        const ctxEvolution = document.getElementById('evolutionChart').getContext('2d');
+        new Chart(ctxEvolution, {
+            type: 'line',
+            data: {
+                labels: ['Legado', '11b', '11a/g', '11n', '11ac', '11ax', '11be'],
+                datasets: [{
+                    label: 'Velocidade Máxima Teórica (Mbps)',
+                    data: [2, 11, 54, 600, 3466, 9608, 46000],
+                    borderColor: '#0284c7', // sky-600
+                    backgroundColor: 'rgba(2, 132, 199, 0.2)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#0f172a',
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let val = context.raw;
+                                return val >= 1000 ? (val/1000).toFixed(1) + ' Gbps' : val + ' Mbps';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'logarithmic',
+                        title: { display: true, text: 'Mbps (Escala Logarítmica)' },
+                        ticks: {
+                            callback: function(value, index, values) {
+                                if (value === 1 || value === 10 || value === 100 || value === 1000 || value === 10000 || value === 100000) {
+                                    return value >= 1000 ? value/1000 + 'k' : value;
+                                }
+                                return null;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: 2.4GHz Channels (Bar Chart to show non-overlapping)
+        const ctxChannels = document.getElementById('channelsChart').getContext('2d');
+        new Chart(ctxChannels, {
+            type: 'bar',
+            data: {
+                // Simplifying to show the visual spread of channels across the 2.4 spectrum
+                labels: ['CH 1 (2.412 GHz)', 'CH 6 (2.437 GHz)', 'CH 11 (2.462 GHz)'],
+                datasets: [{
+                    label: 'Largura de Banda Ocupada (20/22 MHz)',
+                    data: [1, 1, 1], // Just a visual height representation
+                    backgroundColor: ['rgba(239, 68, 68, 0.7)', 'rgba(59, 130, 246, 0.7)', 'rgba(16, 185, 129, 0.7)'],
+                    borderWidth: 0,
+                    barPercentage: 1.0,
+                    categoryPercentage: 0.9
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function() { return 'Largura do Canal ~22MHz'; }
+                        }
+                    }
+                },
+                scales: {
+                    y: { display: false, max: 1.2 },
+                    x: {
+                        grid: { display: false },
+                        title: { display: true, text: 'Espectro de Frequência 2.4 GHz (Apenas canais não sobrepostos)' }
+                    }
+                }
+            }
+        });
+
+        // Chart 3: Path Loss Conceptual Curve
+        const ctxPathLoss = document.getElementById('pathLossChart').getContext('2d');
+        // Generating conceptual data points for an inverse square curve
+        const distances = [];
+        const signals = [];
+        for (let i = 1; i <= 30; i+=2) {
+            distances.push(i + 'm');
+            // Rough approximation of FSPL shape (y = a - b*log(x))
+            signals.push(-30 - (20 * Math.log10(i))); 
+        }
+
+        new Chart(ctxPathLoss, {
+            type: 'line',
+            data: {
+                labels: distances,
+                datasets: [{
+                    label: 'Força do Sinal (dBm) - 5GHz Teórico',
+                    data: signals,
+                    borderColor: '#f59e0b', // amber-500
+                    backgroundColor: 'transparent',
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        title: { display: true, text: 'Sinal (dBm) - Mais próximo de 0 é melhor' },
+                        suggestedMax: -20,
+                        suggestedMin: -90
+                    },
+                    x: {
+                        title: { display: true, text: 'Distância (Metros)' },
+                        ticks: { maxTicksLimit: 10 }
+                    }
+                }
+            }
+        });
+
+        // --- 3. Interactive CSMA/CA State Machine ---
+        const csmaBtn = document.getElementById('csma-btn');
+        const csmaDesc = document.getElementById('csma-desc');
+        const steps = [
+            document.getElementById('step1'),
+            document.getElementById('step2'),
+            document.getElementById('step3'),
+            document.getElementById('step4'),
+            document.getElementById('step5')
+        ];
+        
+        const stepDescriptions = [
+            "Ouvindo o ar... Energia detectada? Se sim, espera. Se não, canal presumido livre.",
+            "Canal livre. Aguardando o tempo mandatário (DIFS) de silêncio para garantir que ninguém vai falar.",
+            "Canal ainda livre. Sorteando tempo de Backoff (ex: 7 slots). 7, 6, 5... Se alguém falar no meio, pausa a contagem.",
+            "Contador zerado e canal livre! Transmitindo pacote de dados...",
+            "Aguardando... Recebeu pacote ACK do Roteador confirmando sucesso. Processo finalizado."
+        ];
+
+        let currentStepIndex = -1;
+
+        csmaBtn.addEventListener('click', () => {
+            // Reset previous
+            if (currentStepIndex >= 0 && currentStepIndex < steps.length) {
+                steps[currentStepIndex].classList.remove('csma-active');
+            }
+
+            currentStepIndex++;
+
+            // Loop back
+            if (currentStepIndex >= steps.length) {
+                currentStepIndex = 0;
+                csmaBtn.innerHTML = "Próximo Passo &#x25B6;";
+                csmaBtn.classList.remove('bg-rose-600', 'hover:bg-rose-700');
+                csmaBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+            }
+
+            steps[currentStepIndex].classList.add('csma-active');
+            csmaDesc.innerText = stepDescriptions[currentStepIndex];
+
+            if (currentStepIndex === steps.length - 1) {
+                csmaBtn.innerHTML = "Reiniciar Simulação &#x21BA;";
+                csmaBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                csmaBtn.classList.add('bg-rose-600', 'hover:bg-rose-700');
+            }
+        });
+
+
+        // --- 4. Dynamic Comparison Table Population ---
+        const tableData = [
+            { id: '11a/b/g', freq: '2.4 & 5 GHz', speed: '11 - 54 Mbps', lat: 'Alta (SU)', sec: 'WEP/WPA', pwr: 'Médio', cov: 'Baixo/Médio', css: 'text-slate-500' },
+            { id: '11n (Wi-Fi 4)', freq: '2.4 & 5 GHz', speed: 'Até 600 Mbps', lat: 'Média (MIMO)', sec: 'WPA2', pwr: 'Baixo (Bom p/ IoT)', cov: 'Bom (2.4GHz)', css: 'text-slate-300' },
+            { id: '11ac (Wi-Fi 5)', freq: 'Apenas 5 GHz', speed: 'Até 3.5 Gbps', lat: 'Média/Baixa (MU-MIMO DL)', sec: 'WPA2', pwr: 'Médio/Alto', cov: 'Médio (5GHz)', css: 'text-sky-300' },
+            { id: '11ax (Wi-Fi 6)', freq: '2.4, 5 & 6 GHz (6E)', speed: 'Até 9.6 Gbps', lat: 'Baixa (OFDMA bidirecional)', sec: 'WPA3', pwr: 'Otimizado (TWT)', cov: 'Excelente', css: 'text-indigo-300 font-bold' },
+            { id: '11be (Wi-Fi 7)', freq: '2.4, 5 & 6 GHz', speed: 'Até 46 Gbps', lat: 'Quase Zero (MLO)', sec: 'WPA3', pwr: 'Alto (Equip. AP)', cov: 'Excelente', css: 'text-purple-300 font-bold' }
+        ];
+
+        const tbody = document.getElementById('comparison-table-body');
+        tableData.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-700 transition-colors border-b border-slate-700/50';
+            tr.innerHTML = `
+                <td class="p-3 ${row.css}">${row.id}</td>
+                <td class="p-3 text-slate-300">${row.freq}</td>
+                <td class="p-3 text-slate-300">${row.speed}</td>
+                <td class="p-3 text-slate-300">${row.lat}</td>
+                <td class="p-3 text-slate-300">${row.sec}</td>
+                <td class="p-3 text-slate-300">${row.pwr}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+    </script>
+</body>
+</html>

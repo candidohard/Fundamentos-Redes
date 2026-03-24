@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analítico: Modelo OSI</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            bg: '#0f172a',      // slate-900
+                            card: '#1e293b',    // slate-800
+                            border: '#334155',  // slate-700
+                            text: '#f8fafc',    // slate-50
+                            muted: '#94a3b8'    // slate-400
+                        },
+                        layer: {
+                            7: '#d946ef', // fuchsia-500
+                            6: '#8b5cf6', // violet-500
+                            5: '#3b82f6', // blue-500
+                            4: '#0ea5e9', // sky-500
+                            3: '#10b981', // emerald-500
+                            2: '#f59e0b', // amber-500
+                            1: '#ef4444', // red-500
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Chart Container Constraint (MANDATORY) */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; /* Adapts to Tailwind grid */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+
+        @media (min-width: 1024px) {
+            .chart-container { height: 350px; }
+        }
+
+        /* Interactive Elements */
+        .layer-btn {
+            transition: all 0.2s ease-in-out;
+            border-left: 4px solid transparent;
+        }
+        .layer-btn:hover {
+            background-color: rgba(51, 65, 85, 0.5);
+            transform: translateX(4px);
+        }
+        .layer-btn.active {
+            background-color: #1e293b;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Content Fade In */
+        .fade-enter {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Data Packet Simulation */
+        .packet-segment {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
+
+    <!-- Chosen Palette: Deep Slate background (#0f172a) with vibrant neon-like accents for each OSI layer (Fuchsia, Violet, Blue, Sky, Emerald, Amber, Red). This creates a modern, high-tech "dashboard" aesthetic suitable for computer networks. -->
+    
+    <!-- Application Structure Plan: 
+         - Architecture: A 3-column dashboard layout on desktop (1-col on mobile).
+         - Column 1 (Nav/Context): The OSI Stack represented as a clickable vertical list. It anchors the user in the model's architecture.
+         - Column 2 (Detail/Analysis): The main reading area. It updates dynamically with deep technical content (Apostila format) based on the selected layer.
+         - Column 3 (Visualization/Synthesis): Contains the interactive Encapsulation Simulator and Chart.js visualizations (Overhead analysis & Protocol Distribution).
+         - Flow: The user selects a layer on the left, reads the theory in the center, and visualizes the data/overhead impact on the right. 
+    -->
+
+    <!-- Visualization & Content Choices: 
+         - Visual Concept: No SVG used. Relies on CSS styling, Flexbox for diagrams, HTML Unicode for iconography (🖥️, 🌐, 📦), and Canvas (Chart.js) for data.
+         - Goal (Organize/Navigate): Interactive Layer Stack (Left Col). Method -> HTML/CSS interactive buttons.
+         - Goal (Inform): Dynamic Detail Panel (Center Col). Method -> JS DOM manipulation injecting rich HTML text.
+         - Goal (Change/Process): Encapsulation Simulator (Right Col). Method -> Flexbox div with JS animating widths to show header addition (PDU construction).
+         - Goal (Compare): Overhead Bar Chart. Method -> Chart.js Bar Chart showing cumulative bytes added per layer.
+         - Goal (Proportion): Protocol Distribution. Method -> Chart.js Doughnut chart showing where most common protocols reside.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Header -->
+    <header class="bg-brand-card border-b border-brand-border sticky top-0 z-50 shadow-md">
+        <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl" aria-hidden="true">&#128423;</span> <!-- Network Icon Unicode -->
+                <h1 class="text-xl font-bold tracking-tight text-brand-text">Apostila Interativa: <span class="text-layer-4">Modelo OSI</span></h1>
+            </div>
+            <div class="text-sm text-brand-muted hidden sm:block font-mono">
+                Baseado em: Redes de Computadores (Tanenbaum)
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Layout -->
+    <main class="flex-grow max-w-screen-2xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Intro Section -->
+        <section class="mb-8">
+            <p class="text-brand-muted text-lg max-w-4xl leading-relaxed">
+                Bem-vindo ao ambiente interativo de estudo do Modelo de Referência de Interconexão de Sistemas Abertos (OSI). Explore a arquitetura de redes dividida em sete camadas de abstração, analisando protocolos, unidades de dados (PDUs) e o processo de encapsulamento.
+            </p>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- LEFT COLUMN: The Stack Navigation -->
+            <nav class="lg:col-span-3 flex flex-col" aria-label="Navegação das Camadas OSI">
+                <div class="bg-brand-border text-brand-text py-2 px-4 rounded-t-lg font-bold text-xs uppercase tracking-widest text-center shadow-inner">
+                    Pilha de Protocolos
+                </div>
+                <div class="flex flex-col bg-brand-card rounded-b-lg border border-brand-border overflow-hidden shadow-lg">
+                    <!-- Layers rendered via JS to keep HTML clean, but structured here for clarity -->
+                    <button onclick="selectLayer(7)" id="btn-layer-7" class="layer-btn active p-4 flex justify-between items-center border-b border-brand-border/50 text-left border-l-layer-7">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-7/20 text-layer-7 flex items-center justify-center font-bold text-sm">7</span>
+                            <span class="font-semibold text-brand-text">Aplicação</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Dados</span>
+                    </button>
+                    <button onclick="selectLayer(6)" id="btn-layer-6" class="layer-btn p-4 flex justify-between items-center border-b border-brand-border/50 text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-6/20 text-layer-6 flex items-center justify-center font-bold text-sm">6</span>
+                            <span class="font-semibold text-brand-text">Apresentação</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Dados</span>
+                    </button>
+                    <button onclick="selectLayer(5)" id="btn-layer-5" class="layer-btn p-4 flex justify-between items-center border-b border-brand-border/50 text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-5/20 text-layer-5 flex items-center justify-center font-bold text-sm">5</span>
+                            <span class="font-semibold text-brand-text">Sessão</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Dados</span>
+                    </button>
+                    <button onclick="selectLayer(4)" id="btn-layer-4" class="layer-btn p-4 flex justify-between items-center border-b border-brand-border/50 text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-4/20 text-layer-4 flex items-center justify-center font-bold text-sm">4</span>
+                            <span class="font-semibold text-brand-text">Transporte</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Segmento</span>
+                    </button>
+                    <button onclick="selectLayer(3)" id="btn-layer-3" class="layer-btn p-4 flex justify-between items-center border-b border-brand-border/50 text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-3/20 text-layer-3 flex items-center justify-center font-bold text-sm">3</span>
+                            <span class="font-semibold text-brand-text">Rede</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Pacote</span>
+                    </button>
+                    <button onclick="selectLayer(2)" id="btn-layer-2" class="layer-btn p-4 flex justify-between items-center border-b border-brand-border/50 text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-2/20 text-layer-2 flex items-center justify-center font-bold text-sm">2</span>
+                            <span class="font-semibold text-brand-text">Enlace</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Quadro</span>
+                    </button>
+                    <button onclick="selectLayer(1)" id="btn-layer-1" class="layer-btn p-4 flex justify-between items-center text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded bg-layer-1/20 text-layer-1 flex items-center justify-center font-bold text-sm">1</span>
+                            <span class="font-semibold text-brand-text">Física</span>
+                        </div>
+                        <span class="text-xs text-brand-muted font-mono hidden xl:inline">Bit</span>
+                    </button>
+                </div>
+                <div class="mt-4 text-center text-brand-muted text-sm border-2 border-dashed border-brand-border p-3 rounded-lg">
+                    <span aria-hidden="true" class="text-xl block mb-1">&#11015;</span>
+                    Meio de Transmissão Físico
+                </div>
+            </nav>
+
+            <!-- CENTER COLUMN: Dynamic Details -->
+            <article class="lg:col-span-5 flex flex-col h-full">
+                <div class="bg-brand-card rounded-lg border border-brand-border shadow-lg flex-grow flex flex-col overflow-hidden">
+                    
+                    <!-- Dynamic Header -->
+                    <div id="detail-header" class="p-6 border-b border-brand-border relative overflow-hidden transition-colors duration-300">
+                        <div class="absolute top-0 left-0 w-full h-1" id="detail-accent"></div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span id="detail-subtitle" class="text-xs font-bold uppercase tracking-wider text-brand-muted"></span>
+                            <span id="detail-pdu" class="px-2 py-1 rounded bg-brand-bg text-brand-text font-mono text-xs border border-brand-border shadow-inner"></span>
+                        </div>
+                        <h2 id="detail-title" class="text-3xl font-extrabold text-white mb-2"></h2>
+                    </div>
+
+                    <!-- Dynamic Body -->
+                    <div class="p-6 overflow-y-auto flex-grow bg-brand-bg/30 custom-scrollbar" id="detail-content">
+                        <!-- Content injected by JS -->
+                    </div>
+                </div>
+            </article>
+
+            <!-- RIGHT COLUMN: Visualizations & Simulators -->
+            <aside class="lg:col-span-4 flex flex-col gap-6">
+                
+                <!-- Encapsulation Simulator -->
+                <div class="bg-brand-card rounded-lg border border-brand-border p-5 shadow-lg">
+                    <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <span aria-hidden="true">&#128230;</span> Simulador de Encapsulamento
+                    </h3>
+                    <p class="text-xs text-brand-muted mb-4">Veja como os cabeçalhos são adicionados à Unidade de Dados de Protocolo (PDU) à medida que descem na pilha.</p>
+                    
+                    <!-- Packet Builder Visual -->
+                    <div class="w-full bg-brand-bg border border-brand-border h-12 rounded flex overflow-hidden shadow-inner mb-4 font-mono">
+                        <div id="encap-l7" class="packet-segment bg-layer-7/80 text-white w-full border-r border-brand-bg/50">Dados (Payload)</div>
+                        <div id="encap-l4" class="packet-segment bg-layer-4/80 text-white w-0 opacity-0 border-r border-brand-bg/50">H4</div>
+                        <div id="encap-l3" class="packet-segment bg-layer-3/80 text-white w-0 opacity-0 border-r border-brand-bg/50">H3</div>
+                        <div id="encap-l2h" class="packet-segment bg-layer-2/80 text-white w-0 opacity-0 border-r border-brand-bg/50">H2</div>
+                        <div id="encap-l2t" class="packet-segment bg-layer-2/80 text-white w-0 opacity-0 border-l border-brand-bg/50">FCS</div>
+                    </div>
+
+                    <!-- Simulator Controls -->
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <button onclick="simulateEncapsulation(7)" class="py-2 bg-brand-border hover:bg-brand-border/80 rounded transition text-white">Dados (L7-L5)</button>
+                        <button onclick="simulateEncapsulation(4)" class="py-2 bg-brand-border hover:bg-brand-border/80 rounded transition text-white">+ Transporte</button>
+                        <button onclick="simulateEncapsulation(3)" class="py-2 bg-brand-border hover:bg-brand-border/80 rounded transition text-white">+ Rede</button>
+                        <button onclick="simulateEncapsulation(2)" class="py-2 bg-brand-border hover:bg-brand-border/80 rounded transition text-white">+ Enlace</button>
+                    </div>
+                    <div id="encap-desc" class="mt-3 text-xs text-brand-muted h-10 italic">
+                        Clique nos botões acima para simular a criação do pacote de rede.
+                    </div>
+                </div>
+
+                <!-- Overhead Chart -->
+                <div class="bg-brand-card rounded-lg border border-brand-border p-5 shadow-lg">
+                    <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <span aria-hidden="true">&#128202;</span> Análise de Overhead (Sobrecarga)
+                    </h3>
+                    <p class="text-xs text-brand-muted mb-4">Tamanho acumulado (em Bytes) de cabeçalhos padrão inseridos em um payload de 100 Bytes.</p>
+                    <div class="chart-container">
+                        <canvas id="overheadChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Protocol Distribution Chart -->
+                <div class="bg-brand-card rounded-lg border border-brand-border p-5 shadow-lg">
+                    <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2">
+                        <span aria-hidden="true">&#128200;</span> Concentração de Protocolos
+                    </h3>
+                    <p class="text-xs text-brand-muted mb-4">Distribuição conceitual da diversidade de protocolos operando nas camadas principais.</p>
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="protocolChart"></canvas>
+                    </div>
+                </div>
+
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- DATA ARCHITECTURE ---
+        const osiDatabase = {
+            7: {
+                name: "Aplicação",
+                layerNum: 7,
+                subtitle: "Interface com o Usuário e Rede",
+                color: "bg-layer-7",
+                hex: "#d946ef",
+                pdu: "Dados (Data)",
+                intro: "A Camada de Aplicação (Layer 7) atua como a janela para usuários e processos de aplicativos acessarem serviços de rede. É a camada mais próxima do usuário final. Diferente do que o nome sugere, não se refere aos softwares em si (como o navegador), mas aos <strong>protocolos de rede</strong> que esses softwares invocam para se comunicar.",
+                sections: [
+                    {
+                        title: "Responsabilidades Técnicas",
+                        content: `<ul class="list-disc pl-5 space-y-2 mt-2 text-brand-muted">
+                            <li><strong>Identificação de Parceiros:</strong> Determina a identidade e disponibilidade dos parceiros de comunicação para uma aplicação.</li>
+                            <li><strong>Sincronização:</strong> Estabelece acordos sobre procedimentos de recuperação de erros e controle de integridade de dados no nível da aplicação.</li>
+                            <li><strong>Serviços de Rede:</strong> Fornece serviços essenciais como e-mail, transferência de arquivos, emulação de terminal e requisições web.</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Protocolos Notáveis",
+                        content: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #d946ef">HTTP/HTTPS:</strong> Transferência de hipertexto (Web).</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #d946ef">SMTP/IMAP:</strong> Roteamento/leitura de e-mail.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #d946ef">FTP/SFTP:</strong> Transferência de arquivos.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #d946ef">DNS:</strong> Resolução de nomes (IP <-> Domínio).</div>
+                        </div>`
+                    }
+                ]
+            },
+            6: {
+                name: "Apresentação",
+                layerNum: 6,
+                subtitle: "Sintaxe, Criptografia e Compressão",
+                color: "bg-layer-6",
+                hex: "#8b5cf6",
+                pdu: "Dados (Data)",
+                intro: "A Camada de Apresentação (Layer 6) garante que a informação enviada pela camada de aplicação de um sistema possa ser lida pela camada de aplicação de outro. Ela atua como o 'tradutor' da rede, lidando com a formatação (sintaxe) dos dados.",
+                sections: [
+                    {
+                        title: "Responsabilidades Técnicas",
+                        content: `<ul class="list-disc pl-5 space-y-2 mt-2 text-brand-muted">
+                            <li><strong>Formatação e Tradução (Sintaxe):</strong> Converte formatos de dados dependentes da máquina (ex: EBCDIC) para padrões independentes da rede (ex: ASCII, UTF-8).</li>
+                            <li><strong>Criptografia:</strong> Protege os dados durante a transmissão. (Nota: Na arquitetura TCP/IP prática, protocolos como TLS/SSL encapsulam dados de aplicação operando entre L4 e L7, mas conceitualmente realizam funções de L6).</li>
+                            <li><strong>Compressão:</strong> Reduz a quantidade de dados a serem transmitidos para economizar largura de banda da rede.</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Formatos e Padrões Associados",
+                        content: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #8b5cf6">Imagens:</strong> JPEG, GIF, PNG.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #8b5cf6">Áudio/Vídeo:</strong> MPEG, MIDI.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #8b5cf6">Texto:</strong> ASCII, Unicode.</div>
+                        </div>`
+                    }
+                ]
+            },
+            5: {
+                name: "Sessão",
+                layerNum: 5,
+                subtitle: "Controle de Diálogo",
+                color: "bg-layer-5",
+                hex: "#3b82f6",
+                pdu: "Dados (Data)",
+                intro: "A Camada de Sessão (Layer 5) estabelece, gerencia e finaliza as sessões de comunicação (diálogos lógicos) entre aplicativos em computadores diferentes.",
+                sections: [
+                    {
+                        title: "Responsabilidades Técnicas",
+                        content: `<ul class="list-disc pl-5 space-y-2 mt-2 text-brand-muted">
+                            <li><strong>Controle de Diálogo:</strong> Determina qual dispositivo transmite, quando transmite e por quanto tempo (comunicação simplex, half-duplex ou full-duplex).</li>
+                            <li><strong>Sincronização (Checkpoints):</strong> Adiciona pontos de verificação ao fluxo de dados. Se a rede falhar durante o download de um arquivo grande, a transferência pode recomeçar do último checkpoint em vez de começar do zero.</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Protocolos Associados",
+                        content: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #3b82f6">RPC:</strong> Remote Procedure Call.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #3b82f6">NetBIOS:</strong> (Network Basic Input/Output System).</div>
+                        </div>`
+                    }
+                ]
+            },
+            4: {
+                name: "Transporte",
+                layerNum: 4,
+                subtitle: "Comunicação Fim a Fim e Confiabilidade",
+                color: "bg-layer-4",
+                hex: "#0ea5e9",
+                pdu: "Segmento (TCP) / Datagrama (UDP)",
+                intro: "A Camada de Transporte (Layer 4) é a fronteira que separa a comunicação focada no aplicativo das camadas focadas na infraestrutura da rede. Ela quebra os dados em partes menores e garante a entrega lógica de dados entre as extremidades da rede (End-to-End).",
+                sections: [
+                    {
+                        title: "Responsabilidades Técnicas",
+                        content: `<ul class="list-disc pl-5 space-y-2 mt-2 text-brand-muted">
+                            <li><strong>Segmentação e Remontagem:</strong> Divide os blocos de dados da camada de Sessão em 'Segmentos', adicionando cabeçalhos com números de sequência para reagrupamento no destino.</li>
+                            <li><strong>Multiplexação por Portas:</strong> Usa endereços lógicos chamados 'Portas' (ex: Porta 80) para garantir que os dados sejam entregues ao software/aplicativo correto dentro do computador.</li>
+                            <li><strong>Controle de Fluxo:</strong> Evita que um transmissor rápido sobrecarregue um receptor lento (Windowing).</li>
+                            <li><strong>Confiabilidade:</strong> (Dependente do protocolo) Pode fornecer verificação de erros e retransmissão de segmentos perdidos garantindo entrega 100% precisa.</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Protocolos Fundamentais",
+                        content: `<div class="grid grid-cols-1 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #0ea5e9">TCP (Transmission Control Protocol):</strong> Orientado a conexão (Three-way handshake), altamente confiável, retransmite perdas. Usado para Web, Email, Transferência de arquivos. PDU: Segmento.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #0ea5e9">UDP (User Datagram Protocol):</strong> Não orientado a conexão, rápido, sem garantia de entrega (best-effort). Usado para Streaming, VoIP, DNS. PDU: Datagrama.</div>
+                        </div>`
+                    }
+                ]
+            },
+            3: {
+                name: "Rede",
+                layerNum: 3,
+                subtitle: "Endereçamento Lógico e Roteamento",
+                color: "bg-layer-3",
+                hex: "#10b981",
+                pdu: "Pacote (Packet)",
+                intro: "A Camada de Rede (Layer 3) é responsável pelo roteamento dos dados entre redes distintas. Ela provê a conectividade lógica universal que faz a Internet funcionar, traçando o caminho da origem ao destino final através de múltiplos caminhos e roteadores intermediários.",
+                sections: [
+                    {
+                        title: "Responsabilidades Técnicas",
+                        content: `<ul class="list-disc pl-5 space-y-2 mt-2 text-brand-muted">
+                            <li><strong>Endereçamento Lógico:</strong> Atribui um endereço hierárquico único (Endereço IP) a cada dispositivo, que identifica a rede a qual ele pertence e o host.</li>
+                            <li><strong>Roteamento (Routing):</strong> Determina a melhor rota para o pacote viajar da origem ao destino, baseando-se em algoritmos (como Dijkstra) em tabelas de roteamento.</li>
+                            <li><strong>Encaminhamento (Forwarding):</strong> A ação física do roteador de receber o pacote em uma interface e enviá-lo para a interface de saída apropriada rumo ao destino.</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Equipamentos e Protocolos",
+                        content: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #10b981">Hardware:</strong> Roteadores (Routers), Switches Layer 3.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #10b981">Protocolo Base:</strong> IPv4 / IPv6.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #10b981">Controle/Diagnóstico:</strong> ICMP (Ping/Traceroute).</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #10b981">Roteamento Dinâmico:</strong> OSPF, BGP, EIGRP.</div>
+                        </div>`
+                    }
+                ]
+            },
+            2: {
+                name: "Enlace de Dados",
+                layerNum: 2,
+                subtitle: "Comunicação Física na Rede Local",
+                color: "bg-layer-2",
+                hex: "#f59e0b",
+                pdu: "Quadro (Frame)",
+                intro: "A Camada de Enlace (Layer 2) prepara os pacotes da camada de rede para serem colocados no meio físico. Ela foca na entrega confiável de dados de <strong>nó para nó</strong> (node-to-node) estritamente dentro da mesma rede local (LAN).",
+                sections: [
+                    {
+                        title: "Subcamadas e Responsabilidades",
+                        content: `<p class="mb-2 text-brand-muted text-sm">O padrão IEEE 802 divide esta camada em duas subcamadas operacionais:</p>
+                        <ul class="list-disc pl-5 space-y-3 mt-2 text-brand-muted">
+                            <li><strong>LLC (Logical Link Control - 802.2):</strong> A interface lógica superior. Identifica qual protocolo de camada de Rede (ex: IPv4 ou IPv6) está dentro do quadro.</li>
+                            <li><strong>MAC (Media Access Control - 802.3/802.11):</strong>
+                                <ul class="list-circle pl-5 mt-1 text-sm text-brand-muted/80 space-y-1">
+                                    <li><strong>Endereçamento Físico:</strong> Usa endereços MAC (queimados no hardware da placa de rede) para identificar origem e destino físicos.</li>
+                                    <li><strong>Acesso ao Meio (CSMA/CD / CSMA/CA):</strong> Arbitra quem pode transmitir dados no fio/ar para evitar colisões quando múltiplos hosts compartilham o meio.</li>
+                                </ul>
+                            </li>
+                            <li><strong>Detecção de Erros (FCS):</strong> Calcula um hash matemático (Frame Check Sequence) e anexa ao final do quadro. O receptor verifica para detectar bits corrompidos no cabo.</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Equipamentos e Padrões",
+                        content: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #f59e0b">Hardware:</strong> Switches L2, Placas de Rede (NIC).</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #f59e0b">LAN Cabeada:</strong> Ethernet (IEEE 802.3).</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #f59e0b">WLAN (Sem fio):</strong> Wi-Fi (IEEE 802.11).</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #f59e0b">Ponto-a-Ponto:</strong> PPP, HDLC.</div>
+                        </div>`
+                    }
+                ]
+            },
+            1: {
+                name: "Física",
+                layerNum: 1,
+                subtitle: "Sinalização e Transmissão em Hardware",
+                color: "bg-layer-1",
+                hex: "#ef4444",
+                pdu: "Bit (0s e 1s)",
+                intro: "A fundação do modelo OSI. A Camada Física (Layer 1) não entende dados, IPs ou endereços MAC. Seu único propósito é a transmissão mecânica, elétrica ou óptica do fluxo de bits brutos (0s e 1s) através da mídia de comunicação.",
+                sections: [
+                    {
+                        title: "Responsabilidades Técnicas",
+                        content: `<ul class="list-disc pl-5 space-y-2 mt-2 text-brand-muted">
+                            <li><strong>Codificação e Modulação:</strong> Converte os bits digitais (0 e 1) em sinais físicos compatíveis com a mídia. Pode ser através de variação de voltagem no cobre (ex: Manchester encoding), pulsos de luz em fibra, ou modulação de rádiofrequência no ar.</li>
+                            <li><strong>Especificações Mecânicas/Elétricas:</strong> Define padrões para os pinos dos conectores (ex: RJ-45), níveis exatos de voltagem, temporização (timing) e distâncias máximas de cabeamento.</li>
+                            <li><strong>Topologia Física:</strong> Como os cabos e equipamentos estão fisicamente interligados (ex: Topologia em Estrela, Anel).</li>
+                        </ul>`
+                    },
+                    {
+                        title: "Mídias e Equipamentos 'Burros'",
+                        content: `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 font-mono text-sm">
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #ef4444">Cabos:</strong> Par Trançado (UTP/STP), Fibra Óptica, Coaxial.</div>
+                            <div class="bg-brand-bg p-3 border border-brand-border rounded"><strong style="color: #ef4444">Hardware:</strong> Hubs, Repetidores, Transceptores, Cabos, Conectores. (Estes apenas regeneram sinal, não pensam).</div>
+                        </div>`
+                    }
+                ]
+            }
+        };
+
+        // --- INTERACTION LOGIC ---
+
+        function selectLayer(layerNum) {
+            const data = osiDatabase[layerNum];
+            if (!data) return;
+
+            // 1. Update UI Buttons
+            document.querySelectorAll('.layer-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.style.borderLeftColor = 'transparent';
+            });
+            const activeBtn = document.getElementById(`btn-layer-${layerNum}`);
+            activeBtn.classList.add('active');
+            activeBtn.style.borderLeftColor = data.hex;
+
+            // 2. Update Header
+            document.getElementById('detail-subtitle').innerText = `Camada ${layerNum} • ${data.subtitle}`;
+            document.getElementById('detail-title').innerText = data.name;
+            document.getElementById('detail-pdu').innerText = `PDU: ${data.pdu}`;
+            document.getElementById('detail-accent').style.backgroundColor = data.hex;
+            document.getElementById('detail-title').style.color = data.hex;
+
+            // 3. Update Body with fade effect
+            const contentDiv = document.getElementById('detail-content');
+            contentDiv.classList.remove('fade-enter');
+            
+            // Force reflow to restart animation
+            void contentDiv.offsetWidth; 
+
+            let html = `<p class="text-base text-brand-text mb-8 leading-relaxed">${data.intro}</p>`;
+            
+            data.sections.forEach(sec => {
+                html += `
+                    <div class="mb-8">
+                        <h3 class="text-lg font-bold text-white mb-3 border-b border-brand-border pb-2 flex items-center gap-2">
+                            <span style="color: ${data.hex}" aria-hidden="true">&#9632;</span> ${sec.title}
+                        </h3>
+                        <div class="text-brand-muted text-sm leading-relaxed">${sec.content}</div>
+                    </div>
+                `;
+            });
+
+            contentDiv.innerHTML = html;
+            contentDiv.classList.add('fade-enter');
+            
+            // Optionally, trigger the encapsulation simulator to match the selected layer (if applicable)
+            if(layerNum === 7 || layerNum === 6 || layerNum === 5) simulateEncapsulation(7);
+            else simulateEncapsulation(layerNum);
+        }
+
+        function simulateEncapsulation(step) {
+            const l7 = document.getElementById('encap-l7');
+            const l4 = document.getElementById('encap-l4');
+            const l3 = document.getElementById('encap-l3');
+            const l2h = document.getElementById('encap-l2h');
+            const l2t = document.getElementById('encap-l2t');
+            const desc = document.getElementById('encap-desc');
+
+            // Reset
+            [l4, l3, l2h, l2t].forEach(el => {
+                el.style.width = '0%';
+                el.style.opacity = '0';
+                el.style.padding = '0';
+            });
+
+            if (step === 7 || step === 6 || step === 5) {
+                l7.style.width = '100%';
+                desc.innerHTML = "Camadas 7 a 5 geram os <strong>Dados (Payload)</strong> brutos da aplicação.";
+            } 
+            else if (step === 4) {
+                l7.style.width = '70%';
+                l4.style.width = '30%';
+                l4.style.opacity = '1';
+                l4.style.padding = '0 8px';
+                desc.innerHTML = "A C. de Transporte adiciona o cabeçalho TCP/UDP. O payload vira um <strong>Segmento</strong>.";
+            }
+            else if (step === 3) {
+                l7.style.width = '50%';
+                l4.style.width = '20%';
+                l3.style.width = '30%';
+                l3.style.opacity = '1';
+                l3.style.padding = '0 8px';
+                desc.innerHTML = "A C. de Rede adiciona o cabeçalho IP (Roteamento). O Segmento vira um <strong>Pacote</strong>.";
+            }
+            else if (step <= 2) {
+                l7.style.width = '40%';
+                l4.style.width = '15%';
+                l3.style.width = '15%';
+                
+                l2h.style.width = '15%';
+                l2h.style.opacity = '1';
+                l2h.style.padding = '0 8px';
+                
+                l2t.style.width = '15%';
+                l2t.style.opacity = '1';
+                l2t.style.padding = '0 8px';
+                
+                desc.innerHTML = "A C. de Enlace adiciona o cabeçalho MAC e o trailer FCS (Erros). O Pacote vira um <strong>Quadro</strong>, pronto para C. Física.";
+            }
+        }
+
+        // --- CHART.JS CONFIGURATION ---
+        
+        // Helper function for label wrapping (CRITICAL REQUIREMENT)
+        function wrapLabel(label) {
+            if (label.length <= 16) return label;
+            const words = label.split(' ');
+            const lines = [];
+            let currentLine = '';
+            for (const word of words) {
+                if ((currentLine + word).length > 16) {
+                    if (currentLine) lines.push(currentLine.trim());
+                    currentLine = word + ' ';
+                } else {
+                    currentLine += word + ' ';
+                }
+            }
+            if (currentLine) lines.push(currentLine.trim());
+            return lines;
+        }
+
+        // Common Tooltip configuration for multiline labels (CRITICAL REQUIREMENT)
+        const commonTooltipConfig = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) {
+                        return label.join(' ');
+                    } else {
+                        return label;
+                    }
+                }
+            }
+        };
+
+        function initCharts() {
+            // Global Chart.js Settings for Dark Theme
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.scale.grid.color = '#334155';
+            
+            // 1. Overhead Bar Chart (Goal: Compare cumulative sizes)
+            const ctxOverhead = document.getElementById('overheadChart').getContext('2d');
+            const overLabels = ['Carga da Aplicação (HTTP)', '+ Cabeçalho de Transporte (TCP)', '+ Cabeçalho de Rede (IPv4)', '+ Cabeçalho e Trailer (Ethernet)'];
+            
+            new Chart(ctxOverhead, {
+                type: 'bar',
+                data: {
+                    labels: overLabels.map(wrapLabel),
+                    datasets: [{
+                        label: 'Tamanho do Pacote (Bytes)',
+                        data: [100, 120, 140, 158], // Assuming 100 byte payload. TCP=20, IP=20, Eth=18.
+                        backgroundColor: [
+                            'rgba(217, 70, 239, 0.7)', // L7 Fuchsia
+                            'rgba(14, 165, 233, 0.8)', // L4 Sky
+                            'rgba(16, 185, 129, 0.8)', // L3 Emerald
+                            'rgba(245, 158, 11, 0.8)'  // L2 Amber
+                        ],
+                        borderColor: [
+                            '#d946ef',
+                            '#0ea5e9',
+                            '#10b981',
+                            '#f59e0b'
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: commonTooltipConfig
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Bytes Acumulados' },
+                            grid: { drawBorder: false }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Protocol Distribution Doughnut (Goal: Inform/Proportion of complexity)
+            const ctxProtocol = document.getElementById('protocolChart').getContext('2d');
+            const protoLabels = ['Protocolos de Aplicação (L7)', 'Protocolos de Transporte (L4)', 'Protocolos de Roteamento (L3)', 'Protocolos de Enlace Físico (L2/L1)'];
+            
+            new Chart(ctxProtocol, {
+                type: 'doughnut',
+                data: {
+                    labels: protoLabels.map(wrapLabel),
+                    datasets: [{
+                        data: [65, 10, 15, 10], // Conceptual distribution representing variety/quantity of common protocols
+                        backgroundColor: [
+                            '#d946ef', // L7
+                            '#0ea5e9', // L4
+                            '#10b981', // L3
+                            '#f59e0b'  // L2
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#0f172a',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { 
+                            position: 'right',
+                            labels: {
+                                font: { size: 10 },
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: commonTooltipConfig
+                    }
+                }
+            });
+        }
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', () => {
+            selectLayer(7); // Default to Application Layer
+            initCharts();
+        });
+    </script>
+</body>
+</html>

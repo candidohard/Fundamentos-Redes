@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pilha de Protocolos TCP/IP</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Slate and Indigo (Professional, clean, academic tech focus) -->
+    <!-- Application Structure Plan: A dynamic Master-Detail layout. A fixed sidebar allows navigation between the 4 TCP/IP layers. When a layer is selected, the main view shows an introduction to the layer, a list of protocols (Master), and an interactive detail panel (Detail) that dynamically loads the comprehensive technical text. This prevents "wall-of-text" fatigue common in PDFs, encouraging structured exploration. An interactive chart provides visual technical context (overhead comparison). -->
+    <!-- Visualization & Content Choices: 
+         1. Goal: Understand protocol encapsulation overhead -> Viz: Bar Chart (Chart.js) -> Interaction: Hover for exact bytes -> Justification: Shows visually why UDP is preferred over TCP for real-time, and the cost of IPv6 -> Library: Chart.js (NO SVG).
+         2. Goal: Deep technical reading -> Viz: Dynamic Content Injection -> Interaction: Click protocol pills to load data -> Justification: Keeps cognitive load low while providing massive amounts of text. 
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'Fira Code', monospace; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Chart Container Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        /* Utility for fading content */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .protocol-btn.active {
+            background-color: #4f46e5; /* Indigo 600 */
+            color: white;
+            border-color: #4f46e5;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <nav class="w-64 bg-slate-900 text-slate-300 flex flex-col h-full shrink-0 shadow-xl z-10">
+        <div class="p-6 bg-slate-950">
+            <h1 class="text-xl font-bold text-white tracking-tight">Modelo TCP/IP</h1>
+            <p class="text-xs text-slate-500 mt-1 uppercase tracking-wider">Protocolos</p>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="loadSection('intro')" id="btn-intro" class="w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors active-nav font-medium text-white bg-slate-800">
+                        <span class="mr-2">&#128214;</span> Introdução
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('aplicacao')" id="btn-aplicacao" class="w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors">
+                        <span class="mr-2">&#128187;</span> 4. Aplicação
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('transporte')" id="btn-transporte" class="w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors">
+                        <span class="mr-2">&#128654;</span> 3. Transporte
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('internet')" id="btn-internet" class="w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors">
+                        <span class="mr-2">&#127760;</span> 2. Internet
+                    </button>
+                </li>
+                <li>
+                    <button onclick="loadSection('acesso')" id="btn-acesso" class="w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors">
+                        <span class="mr-2">&#128225;</span> 1. Acesso ao Meio
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="p-4 bg-slate-950 text-xs text-slate-500 text-center">
+            Curso Técnico - Infraestrutura
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-white relative">
+        <!-- Topbar -->
+        <header class="h-16 border-b border-slate-200 flex items-center px-8 bg-white shrink-0">
+            <h2 id="section-title" class="text-2xl font-semibold text-slate-800">Visão Geral da Pilha TCP/IP</h2>
+        </header>
+
+        <!-- Scrollable Content -->
+        <div id="content-area" class="flex-1 overflow-y-auto p-8 fade-in">
+            <!-- Content will be injected here by JS -->
+        </div>
+    </main>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- 1. DATA STORAGE (Content Dictionary) ---
+        // Storing massive text data in JS objects to keep HTML clean and enable dynamic injection.
+        // Written in highly technical Portuguese for technical course students.
+        const db = {
+            intro: {
+                title: "1.2. A Pilha de Protocolos TCP/IP",
+                content: `
+                    <div class="max-w-4xl mx-auto space-y-6">
+                        <p class="text-lg leading-relaxed text-slate-600">O modelo TCP/IP (Transmission Control Protocol/Internet Protocol) é a arquitetura de rede base de toda a Internet moderna e da maioria das redes corporativas. Diferente do modelo OSI que possui 7 camadas teóricas, o modelo TCP/IP é pragmático e focado na implementação, consolidando-se em 4 camadas fundamentais.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                            <div class="bg-indigo-50 p-6 rounded-lg border border-indigo-100">
+                                <h3 class="font-bold text-indigo-900 mb-2">Filosofia de Design</h3>
+                                <p class="text-sm text-indigo-800">A premissa do TCP/IP é a robustez. O roteamento (Internet) deve ser capaz de contornar falhas em nós dinamicamente (comutação de pacotes), enquanto as pontas (Transporte/Aplicação) lidam com a ordenação e remontagem. O meio fisico é tratado como não-confiável.</p>
+                            </div>
+                            <div class="bg-slate-100 p-6 rounded-lg border border-slate-200">
+                                <h3 class="font-bold text-slate-900 mb-2">Encapsulamento</h3>
+                                <p class="text-sm text-slate-700">À medida que os dados descem as camadas, cabeçalhos (headers) são adicionados: Dados (Aplicação) &rarr; Segmento/Datagrama (Transporte) &rarr; Pacote (Internet) &rarr; Quadro/Frame (Acesso). Este processo adiciona <em>overhead</em> aos dados úteis (payload).</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-12">
+                            <h3 class="text-xl font-semibold mb-4 border-b pb-2">Análise de Overhead de Protocolos (Tamanho do Cabeçalho)</h3>
+                            <p class="text-sm text-slate-600 mb-4">A visualização abaixo demonstra a quantidade de bytes consumidos pelos cabeçalhos dos principais protocolos. Entender esse overhead é crucial para otimização de redes técnicas (ex: links de satélite, VoIP).</p>
+                            
+                            <!-- Chart Container strictly adhering to requirements -->
+                            <div class="chart-container bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <canvas id="overheadChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            aplicacao: {
+                title: "1.2.1. Protocolos de Aplicação",
+                intro: "A Camada de Aplicação do TCP/IP engloba as funções das camadas de Sessão, Apresentação e Aplicação do modelo OSI. É a camada onde as aplicações de rede interagem com os serviços de transporte subjacentes. Ela contém todos os protocolos de alto nível.",
+                protocols: {
+                    "HTTPS": { name: "HTTPS", port: "443", desc: "<p><strong>Hypertext Transfer Protocol Secure:</strong> É uma extensão do HTTP. Ele utiliza criptografia para comunicação segura em uma rede de computadores, sendo amplamente utilizado na Internet. No HTTPS, o protocolo de comunicação é criptografado usando Transport Layer Security (TLS) ou, antigamente, Secure Sockets Layer (SSL). A principal motivação do HTTPS é a autenticação do site acessado e a proteção da privacidade e integridade dos dados trocados. O processo inicia com um <em>handshake</em> TLS, onde chaves assimétricas (ex: RSA) são usadas para trocar uma chave simétrica (ex: AES) de sessão, que criptografará o tráfego HTTP em si, garantindo confidencialidade, integridade (MAC) e autenticidade (Certificados X.509).</p>" },
+                    "HTTP": { name: "HTTP", port: "80", desc: "<p><strong>Hypertext Transfer Protocol:</strong> Protocolo base para a comunicação de dados na World Wide Web. É um protocolo de requisição-resposta no modelo cliente-servidor. Um navegador web atua como cliente, enquanto uma aplicação rodando em um computador hospedando o site atua como servidor. O HTTP é um protocolo <em>stateless</em> (sem estado), significando que o servidor não retém informações de sessões passadas (sendo necessário o uso de Cookies). Baseia-se em métodos semânticos (GET para leitura, POST para submissão, PUT, DELETE, etc.) e utiliza códigos de status padronizados (200 OK, 404 Not Found, 500 Server Error).</p>" },
+                    "RTP": { name: "RTP", port: "Dinâmica/Variável", desc: "<p><strong>Real-time Transport Protocol:</strong> Protocolo de rede padronizado para a entrega de áudio e vídeo sobre redes IP. O RTP é utilizado largamente em sistemas de comunicação e entretenimento que envolvem mídia contínua, como telefonia (VoIP), aplicações de videoconferência em grupo e televisão baseada na web. O RTP opera primariamente sobre o protocolo UDP. Seu cabeçalho inclui números de sequência (para detectar perda e reordenar pacotes) e <em>timestamps</em> (para sincronização de jitter). O RTP é geralmente acompanhado pelo RTCP (RTP Control Protocol) para monitorar a qualidade de serviço e transportar estatísticas.</p>" },
+                    "SMTP": { name: "SMTP", port: "25 / 587", desc: "<p><strong>Simple Mail Transfer Protocol:</strong> O padrão <em>de facto</em> para envio de e-mails na Internet. É utilizado para o roteamento e entrega de mensagens eletrônicas de um servidor (MTA - Mail Transfer Agent) para outro. Originalmente operando na porta 25 de forma não criptografada, hoje a porta 587 com STARTTLS é o padrão para submissão de mensagens por clientes (MUA). O SMTP é um protocolo baseado em texto simples, operando via comandos como <code>HELO</code>, <code>MAIL FROM</code> e <code>RCPT TO</code>. Destaca-se que o SMTP serve apenas para <strong>envio</strong> (push), não para a leitura/recuperação das mensagens nas caixas de entrada.</p>" },
+                    "FTP": { name: "FTP", port: "20 / 21", desc: "<p><strong>File Transfer Protocol:</strong> Protocolo de rede padrão usado para a transferência de arquivos de computador entre um cliente e um servidor em uma rede. O FTP utiliza conexões separadas de controle e dados. A porta 21 é a conexão de controle (onde os comandos são enviados), e a porta 20 (no modo ativo) ou portas efêmeras (no modo passivo) formam o canal de dados. Como o FTP tradicional transmite credenciais em texto claro, é frequentemente substituído em redes corporativas por SFTP (SSH File Transfer Protocol) ou FTPS (FTP over SSL/TLS).</p>" },
+                    "SSH": { name: "SSH", port: "22", desc: "<p><strong>Secure Shell:</strong> Um protocolo de rede criptográfico para operação de serviços de rede de forma segura sobre uma rede não segura. A melhor e mais conhecida aplicação é o login remoto de usuários em sistemas de computadores (CLI). O SSH fornece autenticação forte através de chaves públicas (RSA, Ed25519) e criptografia robusta de ponta a ponta para proteger as comunicações de ataques de interceptação (man-in-the-middle). Ele substituiu amplamente protocolos mais antigos e inseguros como Telnet e rlogin.</p>" },
+                    "Telnet": { name: "Telnet", port: "23", desc: "<p><strong>Teletype Network:</strong> Um protocolo de aplicação utilizado na Internet e redes locais para prover uma facilidade de comunicação bidirecional interativa em texto, utilizando uma conexão virtual de terminal. Historicamente essencial para administração de roteadores e servidores. No entanto, pelo fato de transmitir todos os dados — incluindo senhas de administradores — em texto simples (sem criptografia), o Telnet é hoje considerado <strong>obsoleto e altamente inseguro</strong>, devendo ser erradicado de redes de produção em favor do SSH.</p>" },
+                    "SIP": { name: "SIP", port: "5060 / 5061", desc: "<p><strong>Session Initiation Protocol:</strong> Um protocolo de sinalização usado para iniciar, manter, modificar e terminar sessões de comunicação em tempo real que envolvem vídeo, voz, mensagens, etc., mais notavelmente usado em aplicações de Voz sobre IP (VoIP). O SIP é responsável pelo estabelecimento da chamada e negociação de codecs (usando SDP - Session Description Protocol), mas o fluxo de mídia real é transportado por outros protocolos, como o RTP. Opera tradicionalmente sobre UDP, mas TCP e TLS (na porta 5061) são cada vez mais comuns.</p>" },
+                    "RDP": { name: "RDP", port: "3389", desc: "<p><strong>Remote Desktop Protocol:</strong> Um protocolo proprietário desenvolvido pela Microsoft, que fornece ao usuário uma interface gráfica para conectar a outro computador sobre uma conexão de rede. O usuário utiliza software cliente RDP, enquanto o outro computador deve executar software servidor RDP. Diferente de protocolos baseados em texto, o RDP transmite renderizações gráficas e entradas de periféricos (mouse/teclado). Devido à sua natureza, portas RDP expostas à Internet pública são alvos frequentes de ransomware, exigindo proteção via VPN ou RDP Gateways.</p>" },
+                    "IRC": { name: "IRC", port: "6667", desc: "<p><strong>Internet Relay Chat:</strong> Um protocolo de camada de aplicação de texto plano projetado para a comunicação simultânea entre múltiplos computadores (chat em grupo ou fóruns baseados em canais), além de permitir a comunicação um-a-um via mensagens privadas. Baseia-se em uma arquitetura de rede cliente-servidor distribuída. Embora seu uso tenha declinado em favor de plataformas modernas, ainda é prevalente em comunidades open-source e no gerenciamento de botnets (C&C) devido à sua simplicidade.</p>" },
+                    "SNMP": { name: "SNMP", port: "161 / 162", desc: "<p><strong>Simple Network Management Protocol:</strong> Padrão da Internet para coletar e organizar informações sobre dispositivos gerenciados em redes IP (roteadores, switches, servidores) e modificar essas informações para alterar o comportamento dos dispositivos. Baseia-se na arquitetura Manager-Agent. O Manager envia requisições e o Agent, rodando no dispositivo, responde consultando uma MIB (Management Information Base) estruturada hierarquicamente. SNMPv1 e v2c usam \"comunidades\" em texto plano para autenticação (inseguro). O SNMPv3 adiciona segurança robusta e autenticação criptográfica.</p>" },
+                    "NTP": { name: "NTP", port: "123", desc: "<p><strong>Network Time Protocol:</strong> Protocolo de rede para sincronização de relógios entre sistemas de computador sobre redes de dados de latência variável. É um dos protocolos de Internet mais antigos em uso. O NTP utiliza uma arquitetura hierárquica e semi-camadas de fontes de tempo, chamadas de <em>strata</em>. O Stratum 0 compreende dispositivos de hardware de alta precisão (relógios atômicos, GPS). O Stratum 1 são servidores sincronizados no Stratum 0, e assim por diante. Essencial para o funcionamento de logs de segurança, Kerberos e validação de certificados digitais.</p>" },
+                    "POP3": { name: "POP3", port: "110 / 995", desc: "<p><strong>Post Office Protocol version 3:</strong> Protocolo de camada de aplicação usado por clientes de e-mail locais para recuperar (fazer download) e-mails de um servidor remoto. O comportamento padrão do POP3 é fazer o download das mensagens para a máquina local do usuário e, em seguida, excluí-las do servidor. Isso o torna inadequado para cenários onde um usuário acessa e-mail de múltiplos dispositivos (celular, laptop, web). A porta 995 (POP3S) provê segurança via TLS.</p>" },
+                    "IMAP": { name: "IMAP", port: "143 / 993", desc: "<p><strong>Internet Message Access Protocol:</strong> Ao contrário do POP3, o IMAP permite que um cliente de e-mail acesse mensagens em um servidor de e-mail remoto sem baixá-las permanentemente ou excluí-las. O e-mail é mantido no servidor e sincronizado com os clientes. Múltiplos clientes podem conectar-se à mesma caixa de correio simultaneamente e todas as alterações (como marcar uma mensagem como lida ou movê-la para uma pasta) são refletidas no servidor em tempo real. A porta 993 (IMAPS) implementa criptografia SSL/TLS.</p>" },
+                    "BitTorrent": { name: "BitTorrent", port: "6881-6889", desc: "<p><strong>BitTorrent:</strong> Protocolo de comunicação peer-to-peer (P2P) para compartilhamento de dados e arquivos eletrônicos na Internet. Para distribuir um arquivo grande, o BitTorrent não depende de um servidor central. Em vez disso, o arquivo é dividido em pedaços (<em>pieces</em>). Usuários baixando (<em>leechers</em>) o arquivo obtêm esses pedaços de outros usuários que já os possuem (<em>seeders</em>). Um servidor central (<em>tracker</em>) historicamente coordenava a descoberta de pares, mas o protocolo moderno utiliza DHT (Distributed Hash Table) para funcionar de forma totalmente descentralizada.</p>" },
+                    "DNS": { name: "DNS", port: "53", desc: "<p><strong>Domain Name System:</strong> Frequentemente chamado de \"lista telefônica da Internet\", o DNS traduz nomes de domínio memorizáveis por humanos (como www.exemplo.com) em endereços IP (numéricos ou hexadecimais), necessários para os roteadores localizarem os dispositivos. Opera em uma estrutura de banco de dados distribuído e hierárquico (Root -> TLD -> Authoritative). Apesar de utilizar predominantemente UDP devido à velocidade necessária, utiliza TCP para transferências de zona (Zone Transfers) ou quando as respostas excedem 512 bytes.</p>" },
+                    "DHCP": { name: "DHCP", port: "67 / 68", desc: "<p><strong>Dynamic Host Configuration Protocol:</strong> Protocolo de gerenciamento de rede usado em redes IP onde um servidor DHCP atribui dinamicamente um endereço IP e outros parâmetros de configuração de rede (Gateway Padrão, Máscara de Sub-rede, Servidores DNS) a cada dispositivo na rede, para que eles possam se comunicar com outras redes IP. O processo segue a ordem <strong>DORA</strong>: <strong>D</strong>iscover (Broadcast do cliente), <strong>O</strong>ffer (Oferta do servidor), <strong>R</strong>equest (Aceite do cliente) e <strong>A</strong>cknowledge (Confirmação final do servidor).</p>" }
+                }
+            },
+            transporte: {
+                title: "1.2.2. Protocolos de Transporte",
+                intro: "A Camada de Transporte é responsável pela comunicação de dados lógica fim-a-fim entre processos (aplicações) rodando em hospedeiros diferentes. Os protocolos desta camada fornecem serviços cruciais como multiplexação de portas, controle de erro e, dependendo do protocolo, confiabilidade rigorosa.",
+                protocols: {
+                    "TCP": { name: "TCP", port: "N/A", desc: "<p><strong>Transmission Control Protocol:</strong> É o pilar da Internet confiável. O TCP é um protocolo <strong>orientado à conexão</strong>. Isso significa que antes da troca de dados, um circuito virtual é estabelecido através do <em>Three-way Handshake</em> (SYN, SYN-ACK, ACK).<br><br><strong>Características Técnicas:</strong><br><ul><li class='ml-4 list-disc mt-2'><strong>Confiabilidade:</strong> O TCP garante a entrega. Cada pacote (segmento) enviado deve ser confirmado (ACK). Se houver perda, ocorre a retransmissão.</li><li class='ml-4 list-disc mt-1'><strong>Ordenação:</strong> Os segmentos possuem números de sequência. Se chegarem fora de ordem, a pilha TCP do receptor os reordena antes de entregar à camada de aplicação.</li><li class='ml-4 list-disc mt-1'><strong>Controle de Fluxo:</strong> Evita que um transmissor rápido inunde um receptor lento usando um mecanismo de janela deslizante (<em>Sliding Window</em>).</li><li class='ml-4 list-disc mt-1'><strong>Controle de Congestionamento:</strong> Reduz a taxa de envio se detectar congestionamento na rede (algoritmos AIMD, Slow Start).</li></ul><br>O <em>overhead</em> (cabeçalho padrão de 20 bytes) e a latência de conexão tornam o TCP impróprio para voz e vídeo em tempo real, mas essencial para Web (HTTP), E-mail e Transferência de Arquivos.</p>" },
+                    "UDP": { name: "UDP", port: "N/A", desc: "<p><strong>User Datagram Protocol:</strong> O oposto metodológico do TCP. O UDP é um protocolo <strong>sem conexão</strong> e de melhor esforço (<em>best-effort</em>). Ele envia <em>datagramas</em> sem estabelecer um caminho prévio e não verifica se o pacote chegou ao destino.<br><br><strong>Características Técnicas:</strong><br><ul><li class='ml-4 list-disc mt-2'><strong>Baixa Latência:</strong> Sem tempo perdido no handshake, o envio de dados é imediato.</li><li class='ml-4 list-disc mt-1'><strong>Sem Confirmação:</strong> Não há garantias de entrega, ordenação ou controle de congestionamento. Se um pacote se perde, ele é ignorado.</li><li class='ml-4 list-disc mt-1'><strong>Overhead Mínimo:</strong> O cabeçalho UDP tem apenas 8 bytes (Porta de Origem, Porta de Destino, Comprimento, Checksum).</li></ul><br>Devido à sua velocidade crua, o UDP é o padrão para consultas DNS, protocolos de roteamento e serviços multimídia (RTP/VoIP/Streaming), onde é preferível perder um pequeno frame de vídeo do que atrasar todo o fluxo esperando retransmissão.</p>" }
+                }
+            },
+            internet: {
+                title: "1.2.3. Protocolos de Internet (Camada de Rede)",
+                intro: "A Camada de Internet (ou Rede no OSI) lida primariamente com o endereçamento lógico, empacotamento e roteamento de dados independentemente do meio físico. É esta camada que cria a \"inter-rede\" (Internet), definindo qual o melhor caminho para os dados trafegarem através de dezenas de roteadores.",
+                protocols: {
+                    "IP_IPv4": { name: "IPv4", port: "N/A", desc: "<p><strong>Internet Protocol version 4:</strong> A fundação lógica da Internet. O IPv4 utiliza um esquema de endereçamento de 32 bits (ex: <code>192.168.1.1</code>), gerando um limite teórico de cerca de 4.3 bilhões de endereços. Devido à explosão da Internet, esse espaço de endereçamento está exaurido. O cabeçalho IPv4 contém 20 bytes e lida intrinsecamente com fragmentação em nível de roteador (quando o pacote é maior que o MTU do enlace). A distribuição do endereçamento foi historicamente feita por classes (A, B, C), posteriormente substituída por CIDR (Roteamento Interdomínio sem Classe) com o uso de máscaras de sub-rede.</p>" },
+                    "IP_IPv6": { name: "IPv6", port: "N/A", desc: "<p><strong>Internet Protocol version 6:</strong> O sucessor do IPv4, projetado para resolver a exaustão de endereços. O IPv6 utiliza 128 bits para endereçamento, representado em notação hexadecimal (ex: <code>2001:0db8:85a3::8a2e:0370:7334</code>), provendo um número quase infinito de endereços (suficiente para atribuir IPs a cada átomo da superfície da Terra).<br><br><strong>Principais Melhorias:</strong><br><ul><li class='ml-4 list-disc'>Cabeçalho fixo simplificado (40 bytes), acelerando o processamento em roteadores.</li><li class='ml-4 list-disc'>Ausência de Checksum em nível de cabeçalho IP (deixando a tarefa para L2 e L4).</li><li class='ml-4 list-disc'>Sem fragmentação por roteadores intermediários (feita apenas na origem).</li><li class='ml-4 list-disc'>Configuração autônoma nativa (SLAAC) sem necessidade estrita de DHCPv6.</li></ul></p>" },
+                    "IPsec": { name: "IPsec", port: "N/A", desc: "<p><strong>Internet Protocol Security:</strong> Uma suíte de protocolos seguros e abertos operando na Camada de Rede (L3). Diferente do TLS/SSL que protege apenas dados da aplicação, o IPsec criptografa e/ou autentica pacotes IP inteiros (protegendo portas e metadados lógicos).<br><br><strong>Estrutura:</strong><br><ul><li class='ml-4 list-disc'><strong>AH (Authentication Header):</strong> Garante a integridade e autenticidade da origem do pacote.</li><li class='ml-4 list-disc'><strong>ESP (Encapsulating Security Payload):</strong> Provê criptografia de dados (confidencialidade) e autenticação.</li><li class='ml-4 list-disc'><strong>IKE (Internet Key Exchange):</strong> Protocolo para negociação segura de chaves (via UDP 500).</li></ul><br>Fundamental para a criação de túneis VPN (Virtual Private Networks) Site-to-Site robustos em infraestruturas corporativas. Pode operar em Modo Transporte (criptografa o payload IP) ou Modo Túnel (encapsula o pacote IP inteiro em um novo pacote IP).</p>" },
+                    "ICMP": { name: "ICMP", port: "N/A", desc: "<p><strong>Internet Control Message Protocol:</strong> O protocolo de diagnóstico e relatório de erros da Internet. O ICMP não é usado regularmente por aplicações de usuários; é essencial para a operação da rede para reportar problemas de entrega de dados e diagnósticos de conectividade.<br><br><strong>Ferramentas e Tipos de Mensagem:</strong><br><ul><li class='ml-4 list-disc'><strong>Ping:</strong> Utiliza mensagens ICMP <em>Echo Request</em> (Tipo 8) e <em>Echo Reply</em> (Tipo 0) para testar o alcance a um host.</li><li class='ml-4 list-disc'><strong>Traceroute:</strong> Utiliza o campo TTL (Time to Live) do pacote IP. Quando um roteador descarta um pacote pois o TTL chegou a zero, ele envia uma mensagem ICMP <em>Time Exceeded</em> de volta à origem, mapeando a rota.</li><li class='ml-4 list-disc'><strong>Destination Unreachable:</strong> Informa quando a rede, host ou porta destino estão inacessíveis.</li></ul></p>" },
+                    "NAT": { name: "NAT", port: "N/A", desc: "<p><strong>Network Address Translation:</strong> Embora tecnicamente não seja um protocolo de transporte ou roteamento, é uma funcionalidade vital que atua na Camada 3/4. O NAT mapeia endereços IP de uma rede (geralmente endereços privados LAN definidos pela RFC 1918) para um ou mais endereços IP diferentes (geralmente IPs públicos de Internet) modificando as informações dos cabeçalhos IP em trânsito em um roteador ou firewall.<br><br>Sua variante mais comum é o <strong>PAT (Port Address Translation) ou NAT Overload</strong>, que permite que centenas de máquinas privadas acessem a Internet usando um único IP público estático, diferenciando as conexões ativas através da reescrita das portas L4 (TCP/UDP) de origem na tabela do roteador. Foi a tecnologia que adiou a morte do IPv4.</p>" }
+                }
+            },
+            acesso: {
+                title: "1.2.4. Protocolos de Acesso ao Meio (Enlace e Física)",
+                intro: "A camada de Acesso ao Meio (ou Interface de Rede) é onde os datagramas IP se preparam para enfrentar as leis da física em cabos de cobre, fibras ópticas ou ondas de rádio. Esta camada encapsula dados em Quadros (Frames) e lida com endereçamento de hardware físico.",
+                protocols: {
+                    "NDP": { name: "NDP", port: "N/A", desc: "<p><strong>Neighbor Discovery Protocol:</strong> Protocolo do conjunto IPv6. Devido à ausência do protocolo ARP no IPv6, o NDP assume suas funções. Utilizando mensagens ICMPv6 combinadas com endereços multicast (em vez de broadcasts ineficientes), o NDP descobre o endereço da camada de enlace (MAC address) de outros nós no mesmo enlace, detecta nós inativos, encontra roteadores (Router Solicitation / Advertisement) para configuração automática (SLAAC) e mantém informações de alcance. É um aprimoramento enorme em relação ao gerenciamento caótico de camada 2 do IPv4.</p>" },
+                    "ARP": { name: "ARP", port: "N/A", desc: "<p><strong>Address Resolution Protocol:</strong> Em redes IPv4 em ambientes Ethernet, como um pacote lógico (IP) chega até um hardware físico? Através do ARP. Quando o PC-A quer enviar dados para o IP 192.168.1.5, mas não sabe sua placa de rede, ele envia um <em>ARP Request</em> em Broadcast (para o MAC FF:FF:FF:FF:FF:FF) gritando para a rede inteira: 'Quem tem o IP 192.168.1.5?'. O dono daquele IP responde com seu endereço físico, e essa informação é salva na tabela (Cache) ARP do transmissor.</p>" },
+                    "L2TP": { name: "L2TP", port: "N/A", desc: "<p><strong>Layer 2 Tunneling Protocol:</strong> Um protocolo de rede utilizado para suportar redes virtuais privadas (VPNs) ou como parte da entrega de serviços por ISPs. O L2TP em si não fornece criptografia ou confidencialidade por si só; ele apenas cria o túnel L2 sobre uma rede L3. É por isso que é quase universalmente implementado juntamente com o protocolo IPsec (formando a pilha L2TP/IPsec) para garantir uma transmissão segura. Permite encapsular quadros Ethernet completos, permitindo transporte transparente através da Internet.</p>" },
+                    "PPP": { name: "PPP", port: "N/A", desc: "<p><strong>Point-to-Point Protocol:</strong> Protocolo de enlace de dados amplamente utilizado para estabelecer uma conexão direta entre dois nós de rede. Ele conecta dois computadores, redes ou dispositivos roteadores (como roteador-roteador em conexões WAN seriais ou o seu roteador doméstico ligando no equipamento da operadora via PPPoE). Diferente do Ethernet, que é um meio de acesso múltiplo, o PPP é para fios dedicados. Seu grande diferencial é prover funcionalidades nativas essenciais para provedores: Autenticação (via protocolos PAP ou CHAP), criptografia e compactação do enlace.</p>" },
+                    "MAC": { name: "MAC", port: "N/A", desc: "<p><strong>Media Access Control (Subcamada):</strong> A camada de Enlace no padrão IEEE 802 é dividida em duas subcamadas: LLC (Logical Link Control) superior, e MAC inferior. O protocolo MAC fornece os mecanismos para controle de acesso ao meio físico (ex: CSMA/CD para cabo, CSMA/CA para Wi-Fi). A característica mais famosa dessa subcamada é o <strong>Endereço MAC</strong> (Physical Address): um número de 48 bits, gravado na ROM das placas de rede, representado em hexadecimal (ex: <code>00:1A:2B:3C:4D:5E</code>). Os primeiros 24 bits (OUI) identificam o fabricante mundial do chip.</p>" },
+                    "Ethernet": { name: "Ethernet / IEEE 802.3", port: "N/A", desc: "<p><strong>Ethernet:</strong> A tecnologia de rede local (LAN) dominante, descrita pelos padrões IEEE 802.3. Originalmente baseada em topologia de barramento e cabos coaxiais, hoje utiliza topologia em estrela sobre cabeamento de par trançado (UTP) com conectores RJ45 conectados a Switches, com larguras de banda variando de 10 Mbps a mais de 100 Gbps. A unidade fundamental de transmissão do Ethernet é o Quadro (Frame), que contém o Endereço MAC de Destino, MAC de Origem, o Tipo/Comprimento (EtherType, como IPv4 = 0x0800), os Dados úteis (Payload) e o FCS (Frame Check Sequence para detecção de erros no cabo).</p>" },
+                    "DSL": { name: "DSL", port: "N/A", desc: "<p><strong>Digital Subscriber Line:</strong> Família de tecnologias físicas que fornecem acesso à Internet através da transmissão de dados digitais sobre os fios de uma rede telefônica de cobre analógica pré-existente (POTS). O ADSL (Asymmetric DSL) é o mais comum, onde as frequências de cabos de par trançado são divididas de modo a priorizar uma faixa maior para <em>download</em> em detrimento do <em>upload</em>. Os sinais DSL são convertidos em pacotes por modems DSL. É uma tecnologia baseada em distâncias; quanto mais longe da central telefônica (DSLAM), maior a degradação e menor a velocidade.</p>" },
+                    "FDDI": { name: "FDDI", port: "N/A", desc: "<p><strong>Fiber Distributed Data Interface:</strong> Uma tecnologia de arquitetura de rede em anel baseada em fibra óptica amplamente utilizada nos anos 90 como <em>backbone</em> de redes corporativas. Operava a expressivos (para a época) 100 Mbps. O grande feito de resiliência técnica do FDDI era sua arquitetura de <strong>duplo anel contra-rotativo</strong>. Se o cabo de fibra principal fosse cortado acidentalmente, o anel primário automaticamente emendava o tráfego com o anel secundário formando um anel em forma de 'C', isolando a falha sem paralisar a rede. Foi suplantada pelo Gigabit Ethernet e padrões ópticos modernos.</p>" },
+                    "IEEE_802X": { name: "Família IEEE 802.X", port: "N/A", desc: "<p><strong>Padrões do Institute of Electrical and Electronics Engineers:</strong> O comitê IEEE 802 define os protocolos e especificações mais vitais do mundo físico das telecomunicações focados em redes LAN e MAN. Diferentes subgrupos (WGs) definem tecnologias distintas: <br><br><ul><li class='ml-4 list-disc'><strong>802.3:</strong> Toda a especificação de redes cabeadas Ethernet.</li><li class='ml-4 list-disc'><strong>802.11:</strong> Redes locais sem fio (WLAN), universalmente comercializada sob a marca <strong>Wi-Fi</strong>.</li><li class='ml-4 list-disc'><strong>802.1Q:</strong> Padrão crucial para implementação técnica de VLANs (Virtual LANs), permitindo separar logicamente redes físicas inserindo uma <em>tag</em> de 4 bytes no quadro Ethernet original.</li><li class='ml-4 list-disc'><strong>802.15:</strong> WPANs (Redes Pessoais sem Fio), como o Bluetooth.</li></ul></p>" }
+                }
+            }
+        };
+
+        // --- 2. GLOBAL STATE ---
+        let currentSection = 'intro';
+        let chartInstance = null;
+
+        // --- 3. UI RENDERING LOGIC ---
+        function loadSection(sectionId) {
+            currentSection = sectionId;
+            const data = db[sectionId];
+            
+            // Update Navigation Highlighting
+            document.querySelectorAll('.active-nav').forEach(el => {
+                el.classList.remove('active-nav', 'font-medium', 'text-white', 'bg-slate-800');
+            });
+            const btn = document.getElementById(`btn-${sectionId}`);
+            if(btn) btn.classList.add('active-nav', 'font-medium', 'text-white', 'bg-slate-800');
+
+            // Update Header
+            document.getElementById('section-title').innerText = data.title;
+
+            const contentArea = document.getElementById('content-area');
+            
+            // Re-trigger animation
+            contentArea.classList.remove('fade-in');
+            void contentArea.offsetWidth; // trigger reflow
+            contentArea.classList.add('fade-in');
+
+            if (sectionId === 'intro') {
+                contentArea.innerHTML = data.content;
+                renderChart();
+            } else {
+                renderProtocolView(data, contentArea);
+            }
+        }
+
+        function renderProtocolView(data, container) {
+            let html = `
+                <div class="max-w-6xl mx-auto flex flex-col md:flex-row gap-8 h-full">
+                    
+                    <!-- Left Column: Master List -->
+                    <div class="w-full md:w-1/3 flex flex-col h-[calc(100vh-140px)]">
+                        <div class="mb-4">
+                            <p class="text-slate-600 text-sm leading-relaxed">${data.intro}</p>
+                            <p class="text-xs font-bold text-indigo-600 mt-2 uppercase tracking-wide">Selecione um protocolo para estudar:</p>
+                        </div>
+                        <div class="overflow-y-auto pr-2 space-y-2 pb-4">
+            `;
+            
+            // Generate buttons for protocols
+            let firstKey = null;
+            for (const key in data.protocols) {
+                if(!firstKey) firstKey = key;
+                const proto = data.protocols[key];
+                html += `
+                    <button onclick="selectProtocol('${key}')" id="btn-proto-${key}" class="protocol-btn w-full text-left p-4 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 hover:shadow-sm transition-all flex items-center justify-between group">
+                        <span class="font-mono font-bold text-slate-800 group-hover:text-indigo-700">${proto.name}</span>
+                        <span class="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded">Porta: ${proto.port}</span>
+                    </button>
+                `;
+            }
+
+            html += `
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column: Detail View -->
+                    <div class="w-full md:w-2/3 h-[calc(100vh-140px)]">
+                        <div id="protocol-detail-container" class="bg-white rounded-2xl border border-slate-200 shadow-lg p-8 h-full overflow-y-auto relative">
+                            <!-- Injected content via JS -->
+                            <div class="text-slate-400 text-center mt-32 flex flex-col items-center">
+                                <span class="text-4xl mb-4">&#128072;</span>
+                                <p>Selecione um protocolo na lista à esquerda para carregar as informações técnicas detalhadas.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+            
+            // Auto-select first protocol
+            if (firstKey) selectProtocol(firstKey);
+        }
+
+        function selectProtocol(key) {
+            const protoData = db[currentSection].protocols[key];
+            if (!protoData) return;
+
+            // Update active state of buttons
+            document.querySelectorAll('.protocol-btn').forEach(btn => {
+                btn.classList.remove('active');
+                // restore text colors overridden by active class
+                btn.querySelector('.font-mono').classList.remove('text-white', 'group-hover:text-white');
+                btn.querySelector('.font-mono').classList.add('text-slate-800', 'group-hover:text-indigo-700');
+            });
+            
+            const activeBtn = document.getElementById(`btn-proto-${key}`);
+            if(activeBtn) {
+                activeBtn.classList.add('active');
+                activeBtn.querySelector('.font-mono').classList.remove('text-slate-800', 'group-hover:text-indigo-700');
+                activeBtn.querySelector('.font-mono').classList.add('text-white', 'group-hover:text-white');
+            }
+
+            const detailContainer = document.getElementById('protocol-detail-container');
+            
+            // Construct Technical view
+            detailContainer.innerHTML = `
+                <div class="fade-in">
+                    <div class="flex items-start justify-between border-b border-slate-100 pb-6 mb-6">
+                        <div>
+                            <div class="flex items-center gap-3 mb-2">
+                                <h3 class="text-4xl font-mono font-bold text-indigo-700">${protoData.name}</h3>
+                                <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-1 rounded border border-indigo-200 uppercase">Detalhe Técnico</span>
+                            </div>
+                            <p class="text-sm font-medium text-slate-500 font-mono">L4 Port Specification: ${protoData.port}</p>
+                        </div>
+                        <div class="text-slate-200 opacity-50 text-6xl select-none">&#128196;</div>
+                    </div>
+                    <div class="prose max-w-none text-slate-700 leading-relaxed text-justify protocol-text-content">
+                        ${protoData.desc}
+                    </div>
+                </div>
+            `;
+            
+            // Add some custom styling to lists inside the injected content for better readability
+            const contentDiv = detailContainer.querySelector('.protocol-text-content');
+            if(contentDiv) {
+               const lists = contentDiv.querySelectorAll('li');
+               lists.forEach(li => {
+                   li.classList.add('mb-2');
+               });
+            }
+        }
+
+        // --- 4. DATA VISUALIZATION (Chart.js) ---
+        function renderChart() {
+            const canvas = document.getElementById('overheadChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['IPv4', 'IPv6', 'TCP', 'UDP', 'Ethernet (Frame)'],
+                    datasets: [{
+                        label: 'Tamanho Fixo do Cabeçalho (Bytes)',
+                        data: [20, 40, 20, 8, 18],
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.7)',  // Indigo
+                            'rgba(99, 102, 241, 0.9)',  // Darker Indigo
+                            'rgba(148, 163, 184, 0.7)', // Slate
+                            'rgba(148, 163, 184, 0.4)', // Light Slate
+                            'rgba(51, 65, 85, 0.7)'     // Dark Slate
+                        ],
+                        borderColor: [
+                            'rgba(99, 102, 241, 1)',
+                            'rgba(99, 102, 241, 1)',
+                            'rgba(148, 163, 184, 1)',
+                            'rgba(148, 163, 184, 1)',
+                            'rgba(51, 65, 85, 1)'
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Critical for custom container sizing
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleFont: { family: 'Inter', size: 14 },
+                            bodyFont: { family: 'Fira Code', size: 13 },
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Overhead: ${context.parsed.y} Bytes`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Bytes consumidos no Pacote',
+                                font: { family: 'Inter', weight: '500' }
+                            },
+                            grid: {
+                                color: 'rgba(226, 232, 240, 1)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: { family: 'Fira Code', weight: 'bold' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize application on load
+        window.onload = () => {
+            loadSection('intro');
+            
+            // Simple resize handler for chart
+            window.addEventListener('resize', () => {
+                if(currentSection === 'intro' && chartInstance) {
+                    chartInstance.resize();
+                }
+            });
+        };
+    </script>
+</body>
+</html>

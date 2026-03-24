@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório Prático: Investigação da Pilha TCP/IP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'Fira Code', monospace; }
+        .task-card { transition: all 0.2s ease; border-left: 4px solid transparent; }
+        .task-card:hover { border-color: #6366f1; background-color: #f8fafc; }
+        .checkbox-custom:checked + div label { text-decoration: line-through; color: #94a3b8; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .step-section { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header com Progresso -->
+    <header class="bg-white border-b border-slate-200 px-8 py-4 shrink-0 shadow-sm z-20">
+        <div class="max-w-7xl mx-auto flex justify-between items-center mb-2">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900">Atividade Prática: Investigação Real da Pilha TCP/IP</h1>
+                <p class="text-sm text-slate-500 font-mono">Status: <span id="status-text">A aguardar início</span></p>
+            </div>
+            <div class="text-right">
+                <span class="text-2xl font-bold text-indigo-600" id="progress-percent">0%</span>
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold">Evolução</p>
+            </div>
+        </div>
+        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-500 w-0"></div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar de Navegação -->
+        <nav class="w-72 bg-slate-900 text-slate-400 flex flex-col shrink-0 overflow-y-auto">
+            <div class="p-6">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4">Etapas da Atividade</h2>
+                <ul class="space-y-1" id="nav-list">
+                    <li>
+                        <button onclick="showStep('setup')" id="nav-setup" class="step-nav w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition-colors text-white bg-slate-800">
+                            0. Preparação
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showStep('app-trans')" id="nav-app-trans" class="step-nav w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition-colors">
+                            1. Aplicação e Transporte
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showStep('internet')" id="nav-internet" class="step-nav w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition-colors">
+                            2. Camada de Internet
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showStep('access')" id="nav-access" class="step-nav w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition-colors">
+                            3. Acesso ao Meio
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showStep('services')" id="nav-services" class="step-nav w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition-colors">
+                            4. Serviços (DNS/DHCP)
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="mt-auto p-6 bg-slate-950 border-t border-slate-800">
+                <button onclick="resetLab()" class="text-xs text-red-400 hover:text-red-300 font-bold uppercase tracking-tighter flex items-center gap-2">
+                    <span>&#10226;</span> Reiniciar Atividade
+                </button>
+            </div>
+        </nav>
+
+        <!-- Área Principal de Conteúdo -->
+        <main class="flex-1 overflow-y-auto p-10 bg-white" id="main-view">
+            
+            <!-- Etapa 0 -->
+            <section id="step-setup" class="step-section">
+                <div class="max-w-4xl">
+                    <h2 class="text-3xl font-bold mb-6 text-slate-900">0. Preparação do Ambiente</h2>
+                    <p class="text-slate-600 mb-8 leading-relaxed">
+                        Para esta atividade, vamos utilizar o <b>Wireshark</b>. O objetivo é tirar a teoria do papel e observar como os dados viajam realmente pela sua placa de rede.
+                    </p>
+                    
+                    <div class="space-y-4">
+                        <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start">
+                            <input type="checkbox" id="task-0-1" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                            <div class="flex-1">
+                                <label for="task-0-1" class="font-bold block mb-1">Instalar Wireshark</label>
+                                <p class="text-sm text-slate-500">Faça o download e instale o software. Certifique-se de instalar o driver Npcap/WinPcap incluído.</p>
+                            </div>
+                        </div>
+                        <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start">
+                            <input type="checkbox" id="task-0-2" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                            <div class="flex-1">
+                                <label for="task-0-2" class="font-bold block mb-1">Selecionar Interface Ativa</label>
+                                <p class="text-sm text-slate-500">Abra o Wireshark e dê um duplo clique na interface que apresenta o gráfico de tráfego (geralmente Wi-Fi ou Ethernet).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Etapa 1 -->
+            <section id="step-app-trans" class="step-section hidden">
+                <div class="max-w-4xl">
+                    <h2 class="text-3xl font-bold mb-6 text-slate-900">1. Aplicação e Transporte</h2>
+                    <p class="text-slate-600 mb-8">Vamos capturar o estabelecimento de uma conexão TCP e uma requisição HTTP.</p>
+
+                    <div class="bg-amber-50 border-l-4 border-amber-400 p-4 mb-8">
+                        <h4 class="font-bold text-amber-900 uppercase text-xs mb-1">Missão Prática:</h4>
+                        <p class="text-sm text-amber-800">Use o filtro <code>tcp.port == 80</code> e acesse <code>http://info.cern.ch</code> no seu browser.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start">
+                            <input type="checkbox" id="task-1-1" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                            <div class="flex-1">
+                                <label for="task-1-1" class="font-bold block mb-1">Identificar o Handshake</label>
+                                <p class="text-sm text-slate-500 font-mono italic">Capture a sequência SYN, SYN-ACK e ACK no início da lista.</p>
+                            </div>
+                        </div>
+                        <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start">
+                            <input type="checkbox" id="task-1-2" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                            <div class="flex-1">
+                                <label for="task-1-2" class="font-bold block mb-1">Ler o Cabeçalho HTTP</label>
+                                <p class="text-sm text-slate-500">Expanda a seção "Hypertext Transfer Protocol" e localize o campo "User-Agent".</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Etapa 2 -->
+            <section id="step-internet" class="step-section hidden">
+                <div class="max-w-4xl">
+                    <h2 class="text-3xl font-bold mb-6 text-slate-900">2. Camada de Internet (IP)</h2>
+                    <p class="text-slate-600 mb-8">Aqui verificamos o endereçamento e o TTL (Time to Live).</p>
+
+                    <div class="space-y-4">
+                        <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start">
+                            <input type="checkbox" id="task-2-1" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                            <div class="flex-1">
+                                <label for="task-2-1" class="font-bold block mb-1">Validar TTL</label>
+                                <p class="text-sm text-slate-500">No terminal, faça <code>ping google.com</code>. No Wireshark, veja o campo "Time to Live" no cabeçalho IP.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Etapa 3 -->
+            <section id="step-access" class="step-section hidden">
+                <div class="max-w-4xl">
+                    <h2 class="text-3xl font-bold mb-6 text-slate-900">3. Acesso ao Meio (Ethernet)</h2>
+                    <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start">
+                        <input type="checkbox" id="task-3-1" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                        <div class="flex-1">
+                            <label for="task-3-1" class="font-bold block mb-1">Capturar Endereço MAC</label>
+                            <p class="text-sm text-slate-500">Expanda a camada "Ethernet II" e anote o endereço físico (MAC) do seu Gateway (Router).</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Etapa 4 -->
+            <section id="step-services" class="step-section hidden">
+                <div class="max-w-4xl">
+                    <h2 class="text-3xl font-bold mb-6 text-slate-900">4. Serviços de Rede</h2>
+                    <div class="task-card p-5 border border-slate-200 rounded-xl flex gap-4 items-start mb-4">
+                        <input type="checkbox" id="task-4-1" class="checkbox-custom mt-1 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" onchange="sync()">
+                        <div class="flex-1">
+                            <label for="task-4-1" class="font-bold block mb-1">Analisar Query DNS</label>
+                            <p class="text-sm text-slate-500 font-mono">Filtre por 'dns' e identifique o IP retornado para o domínio pesquisado.</p>
+                        </div>
+                    </div>
+                    
+                    <div id="final-card" class="hidden mt-12 p-8 bg-indigo-900 text-white rounded-2xl shadow-xl">
+                        <h3 class="text-xl font-bold mb-2">🎉 Investigação Concluída!</h3>
+                        <p class="text-indigo-200 text-sm">Parabéns! Validou com sucesso as 5 camadas da pilha TCP/IP utilizando dados reais.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // IDs de todas as tarefas para cálculo de progresso
+        const totalTasks = [
+            'task-0-1', 'task-0-2',
+            'task-1-1', 'task-1-2',
+            'task-2-1',
+            'task-3-1',
+            'task-4-1'
+        ];
+
+        // Função de Navegação - Deve estar disponível globalmente
+        window.showStep = function(stepId) {
+            // Esconder seções
+            document.querySelectorAll('.step-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`step-${stepId}`);
+            if (target) target.classList.remove('hidden');
+            
+            // Atualizar UI da sidebar
+            document.querySelectorAll('.step-nav').forEach(btn => {
+                btn.classList.remove('text-white', 'bg-slate-800');
+            });
+            const activeBtn = document.getElementById(`nav-${stepId}`);
+            if (activeBtn) activeBtn.classList.add('text-white', 'bg-slate-800');
+        };
+
+        // Atualizar Progresso
+        window.sync = function() {
+            const checkedCount = totalTasks.filter(id => {
+                const el = document.getElementById(id);
+                return el && el.checked;
+            }).length;
+
+            const percentage = Math.round((checkedCount / totalTasks.length) * 100);
+            
+            document.getElementById('progress-percent').innerText = `${percentage}%`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            const status = document.getElementById('status-text');
+            if (percentage === 0) status.innerText = "Pronto para começar";
+            else if (percentage < 100) status.innerText = "Em análise...";
+            else {
+                status.innerText = "Especialista em Redes!";
+                const final = document.getElementById('final-card');
+                if (final) final.classList.remove('hidden');
+            }
+
+            // Guardar no LocalStorage
+            const state = {};
+            totalTasks.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) state[id] = el.checked;
+            });
+            localStorage.setItem('tcpip_lab_v2', JSON.stringify(state));
+        };
+
+        window.resetLab = function() {
+            if (confirm("Deseja apagar o progresso atual?")) {
+                totalTasks.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.checked = false;
+                });
+                localStorage.removeItem('tcpip_lab_v2');
+                const final = document.getElementById('final-card');
+                if (final) final.classList.add('hidden');
+                sync();
+                showStep('setup');
+            }
+        };
+
+        // Carregar progresso inicial
+        window.onload = function() {
+            const saved = localStorage.getItem('tcpip_lab_v2');
+            if (saved) {
+                const state = JSON.parse(saved);
+                totalTasks.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && state[id] !== undefined) el.checked = state[id];
+                });
+            }
+            sync();
+        };
+    </script>
+</body>
+</html>
